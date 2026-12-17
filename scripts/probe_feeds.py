@@ -6,7 +6,7 @@ for q in ("thejakartapost.com", "en.tempo.co"):
     for e in es:
         try:
             r = gnewsdecoder(e.link, interval=1)
-            u = r.get("decoded_url") if r.get("status") else None
+            u = r.get("decoded_url") if r.get("success") else None
             print("ÇÖZÜM", q, bool(u), (u or str(r))[:90])
             if u:
                 try:
