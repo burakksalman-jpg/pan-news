@@ -74,7 +74,8 @@ header{background:var(--or);color:var(--beige);padding:calc(env(safe-area-inset-
 .sb .g{font-size:13px;font-weight:600;opacity:.85;margin:14px 0 2px}
 .sb h2{margin:0;font-size:34px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
 .list{padding:14px 16px 40px;max-width:760px;margin:0 auto;display:grid;gap:12px}
-.item{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:16px;padding:16px}
+.item{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:16px;padding:16px;overflow:hidden}
+.item .ph{display:block;width:calc(100% + 32px);margin:-16px -16px 14px;aspect-ratio:16/9;object-fit:cover;background:var(--line)}
 .item h4{margin:0 0 8px;font-size:19px;line-height:1.28;font-weight:700}
 .item p{margin:0 0 12px}
 .dg{margin-top:14px;min-height:96px;width:100%}
@@ -129,7 +130,7 @@ const openGroup=t=>{
   $('sec').innerHTML=head(t.c,t.title,'',"")+`<div class="w"><div class="grid">${K.length?K.map(([id,title,c],i)=>tile(id,title,c,items(id).length,top(id),'',false)).join(''):'<div class="empty">Bu gün için haber yok.</div>'}</div></div>`;
   view();
 };
-const card=a=>`<article class="item"><h4>${esc(a.title)}</h4>${a.detail?a.detail.split(/\n+/).filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')+`<p class="by">Yapay zekâ özeti</p>`:a.summary?`<p>${esc(a.summary)}</p>`:''}${safe(a.url)?`<a class="src" href="${safe(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.source)} ›${a.time?` <small>${esc(a.time)}</small>`:''}</a>`:`<span class="src">${esc(a.source)}</span>`}</article>`;
+const card=a=>`<article class="item">${/^https:\/\//.test(a.img||'')?`<img class="ph" src="${esc(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<h4>${esc(a.title)}</h4>${a.detail?a.detail.split(/\n+/).filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')+`<p class="by">Yapay zekâ özeti</p>`:a.summary?`<p>${esc(a.summary)}</p>`:''}${safe(a.url)?`<a class="src" href="${safe(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.source)} ›${a.time?` <small>${esc(a.time)}</small>`:''}</a>`:`<span class="src">${esc(a.source)}</span>`}</article>`;
 const openLeaf=L=>{
   const A=items(L.id),full=A.filter(a=>a.detail),rest=A.filter(a=>!a.detail);
   let h=full.map(card).join('');

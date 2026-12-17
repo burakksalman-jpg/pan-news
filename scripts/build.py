@@ -32,6 +32,8 @@ FEEDS = [
     ("BBC News", "https://feeds.bbci.co.uk/news/world/middle_east/rss.xml", "en:ortadogu"),
     ("BBC News", "https://feeds.bbci.co.uk/news/world/asia/rss.xml", "en:asya"),
     ("BBC News", "https://feeds.bbci.co.uk/news/world/africa/rss.xml", "en:afrika"),
+    ("Antara", "https://en.antaranews.com/rss/news.xml", "en:endonezya"),
+    ("MercoPress", "https://en.mercopress.com/rss", "en:guney-amerika"),
 ]
 
 EXACT = {"bali", "rio", "fas", "mali", "çad", "gana", "peru", "papa", "fed", "ons", "kongo", "nijer", "irak", "iran", "umman", "kore", "çin", "abd", "ab", "nato", "gpt", "btc", "coin", "film", "caz", "sahne", "zam", "kira", "altın", "euro", "dolar", "türk", "akp", "chp", "mhp", "bist"}
@@ -61,6 +63,15 @@ CRYPTO = kw(["bitcoin", "kripto", "ethereum", "btc", "blockchain", "binance", "c
 AI = kw(["yapay zeka", "yapay zekâ", "openai", "chatgpt", "gpt", "claude", "anthropic", "gemini", "deepmind", "büyük dil modeli", "copilot", "nvidia", "grok", "mistral", "deepseek"])
 BJK = kw(["beşiktaş", "bjk", "kara kartal", "siyah-beyaz", "dolmabahçe"])
 DROP = kw(["magazin", "ünlü çift", "aşk yaşıyor", "boşan", "burç", "astroloji", "dizi oyuncusu", "sevgili", "estetik"])
+LIGHT = re.compile(r"(?<![0-9a-zçğıöşüâî])(tarif(?!e)|yemek tarif|pilav|tatlı tarif|mutfağ|sofra|magazin|ünlü çift|aşk yaşı|sevgili|boşan|evlen|nişanlan|düğün|"
+                   r"burç|astroloji|horoskop|rüyada|vizyon|sinemalarda|fragman|dizisi|dizinin|yeni bölüm|reyting|konusu ne|oyuncuları kim|nereden izlen|ne zaman yayın|"
+                   r"şarkıcı|albüm|kombin|makyaj|diyet|kilo ver|tüyo|püf noktası|hangi kanalda|saat kaçta|şifreli mi|çekiliş|indirim kodu|"
+                   r"namaz vakti|en iyi yemeğ)")
+
+def is_light(title, link=""):
+    t = " " + low(title) + " " + link.lower()
+    return bool(DROP.search(t) or LIGHT.search(t) or DROP_URL.search(link) or "/tv-rehberi/" in link or "/yemek" in link)
+
 DROP_URL = re.compile(r"/(magazin|yasam/unlu|astroloji|burc|galeri/magazin)", re.I)
 
 def clean(text, limit=260):
@@ -71,6 +82,29 @@ def clean(text, limit=260):
     cut = t[:limit]
     end = max(cut.rfind(". "), cut.rfind("! "), cut.rfind("? "))
     return (cut[: end + 1] if end > 80 else cut.rsplit(" ", 1)[0] + "…").strip()
+
+def image(e):
+    """Kaynağın verdiği haber fotoğrafı; yoksa ya da çok küçükse boş."""
+    u = None
+    for k in ("media_content", "media_thumbnail"):
+        for m in e.get(k, []) or []:
+            if m.get("url") and not u:
+                u = m["url"]
+    if not u:
+        for l in e.get("links", []) or []:
+            if l.get("rel") == "enclosure" and str(l.get("type", "")).startswith("image"):
+                u = l.get("href"); break
+    if not u:
+        m = re.search(r'<img[^>]+src=["\']([^"\']+)', (e.get("summary", "") or "") + str(e.get("content", "")))
+        u = m.group(1) if m else None
+    if not u or not u.startswith("http") or "youtube" in u or "/100x80/" in u:
+        return ""
+    u = u.replace("http://", "https://", 1)
+    if "ichef.bbci.co.uk" in u:
+        u = re.sub(r"/(standard|ws)/\d+/", r"/\1/800/", u)
+    if "img.antaranews.com/cache/" in u:
+        u = re.sub(r"/cache/\d+x\d+/", "/cache/800x533/", u)
+    return u
 
 def when(e):
     for k in ("published_parsed", "updated_parsed"):
@@ -92,7 +126,7 @@ def low(s):
 
 def classify(kind, title, summary, link):
     text = " " + low(title + " " + summary) + " "
-    if DROP.search(text) or DROP_URL.search(link):
+    if is_light(title + " " + summary, link):
         return None
     if kind == "sport" or "/spor/" in link:
         return "besiktas" if BJK.search(text) else "spor"
@@ -189,7 +223,9 @@ def main():
                     if link not in queue:
                         queue[link] = {"link": link, "title": title, "summary": summary, "region": region, "day": day}
                     continue
-                sec, title, summary, src = region, tr["title"], tr.get("summary", ""), "BBC News (çeviri)"
+                sec, title, summary, src = region, tr["title"], tr.get("summary", ""), f"{name} (çeviri)"
+                if is_light(title, link):
+                    continue
             else:
                 sec, src = classify(kind, title, summary, link), name
             if not sec:
@@ -197,10 +233,17 @@ def main():
             d = days.setdefault(day, {"date": day, "sections": {}})
             items = d["sections"].setdefault(sec, [])
             key = norm(title)
-            if any(i["url"] == link or norm(i["title"]) == key for i in items):
+            pic = image(e)
+            same = next((i for i in items if i["url"] == link or norm(i["title"]) == key), None)
+            if same:
+                if pic and not same.get("img"):
+                    same["img"] = pic
                 continue
-            items.append({"id": hashlib.md5(link.encode()).hexdigest()[:10], "title": title, "summary": summary,
-                          "source": src, "url": link, "time": t.strftime("%H:%M"), "ts": int(t.timestamp())})
+            it = {"id": hashlib.md5(link.encode()).hexdigest()[:10], "title": title, "summary": summary,
+                  "source": src, "url": link, "time": t.strftime("%H:%M"), "ts": int(t.timestamp())}
+            if pic:
+                it["img"] = pic
+            items.append(it)
 
     w = weather()
     for day in list(days):
@@ -209,6 +252,8 @@ def main():
             del days[day]
             continue
         d = days[day]
+        for sec in list(d["sections"]):
+            d["sections"][sec] = [i for i in d["sections"][sec] if not is_light(i["title"], i["url"])]
         for sec, items in d["sections"].items():
             items.sort(key=lambda i: i["ts"], reverse=True)
             d["sections"][sec] = items[:CAP]
