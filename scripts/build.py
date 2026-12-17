@@ -15,8 +15,7 @@ UA = "Mozilla/5.0 (compatible; PAN-news-reader/1.0)"
 # kaynak adı, adres, tür. tür: tr (Türkiye gündemi), world (Türkçe dünya), eco, tech, sport, en:<bölge> (çeviri bekler)
 FEEDS = [
     ("Medyascope", "https://medyascope.tv/feed/", "tr"),
-    ("T24", "https://t24.com.tr/rss", "tr"),
-    ("Sözcü", "https://www.sozcu.com.tr/feeds-rss-category-sozcu", "tr"),
+        ("Sözcü", "https://www.sozcu.com.tr/feeds-rss-category-sozcu", "tr"),
     ("Cumhuriyet", "https://www.cumhuriyet.com.tr/rss/son_dakika.xml", "tr"),
     ("BirGün", "https://www.birgun.net/rss/home", "tr"),
     ("bianet", "https://bianet.org/rss/bianet", "tr"),
@@ -35,25 +34,31 @@ FEEDS = [
     ("BBC News", "https://feeds.bbci.co.uk/news/world/africa/rss.xml", "en:afrika"),
 ]
 
+EXACT = {"bali", "rio", "fas", "mali", "çad", "gana", "peru", "papa", "fed", "ons", "kongo", "nijer", "irak", "iran", "umman", "kore", "çin", "abd", "ab", "nato", "gpt", "btc", "coin", "film", "caz", "sahne", "zam", "kira", "altın", "euro", "dolar", "türk", "akp", "chp", "mhp", "bist"}
+
 def kw(words):
-    return re.compile(r"(?<![0-9a-zçğıöşüâî])(?:" + "|".join(re.escape(w.lower()) for w in words) + ")", re.I)
+    parts = []
+    for w in words:
+        w = w.strip().lower()
+        parts.append(re.escape(w) + (r"(?![0-9a-zçğıöşüâî])" if w in EXACT else ""))
+    return re.compile(r"(?<![0-9a-zçğıöşüâî])(?:" + "|".join(parts) + ")", re.I)
 
 REGIONS = [  # sıra önemli: eşitlikte önce gelen kazanır
     ("endonezya", kw(["endonezya", "bali", "cakarta", "jakarta", "prabowo", "indonesia"])),
     ("ortadogu", kw(["israil", "israil", "gazze", "filistin", "hamas", "iran", "irak", "suriye", "lübnan", "hizbullah", "suudi", "yemen", "husi", "ürdün", "mısır", "katar", "körfez", "emirlik", "kuveyt", "umman", "bahreyn", "tahran", "netanyahu", "şam", "batı şeria", "kudüs"])),
     ("kuzey-amerika", kw(["abd", "amerika birleşik", "washington", "beyaz saray", "trump", "kanada", "meksika", "küba", "panama", "guatemala", "honduras", "nikaragua", "kosta rika", "haiti", "dominik", "jamaika", "porto riko", "el salvador", "new york", "kongre", "pentagon"])),
     ("guney-amerika", kw(["brezilya", "arjantin", "venezuela", "kolombiya", "şili", "peru", "ekvador", "bolivya", "uruguay", "paraguay", "guyana", "surinam", "latin amerika", "güney amerika", "maduro", "lula", "milei", "rio"])),
-    ("avrupa", kw(["avrupa", "ab ", "almanya", "fransa", "ingiltere", "birleşik krallık", "italya", "ispanya", "portekiz", "hollanda", "belçika", "yunanistan", "polonya", "ukrayna", "rusya", "kremlin", "putin", "zelenski", "macaristan", "avusturya", "isviçre", "isveç", "norveç", "danimarka", "finlandiya", "romanya", "bulgaristan", "sırbistan", "kosova", "bosna", "hırvatistan", "çekya", "slovakya", "moldova", "belarus", "nato", "brüksel", "paris", "berlin", "londra", "macron", "merz", "starmer", "vatikan", "papa"])),
+    ("avrupa", kw(["avrupa", "ab", "almanya", "fransa", "ingiltere", "birleşik krallık", "italya", "ispanya", "portekiz", "hollanda", "belçika", "yunanistan", "polonya", "ukrayna", "rusya", "kremlin", "putin", "zelenski", "macaristan", "avusturya", "isviçre", "isveç", "norveç", "danimarka", "finlandiya", "romanya", "bulgaristan", "sırbistan", "kosova", "bosna", "hırvatistan", "çekya", "slovakya", "moldova", "belarus", "nato", "brüksel", "paris", "berlin", "londra", "macron", "merz", "starmer", "vatikan", "papa"])),
     ("asya", kw(["çin", "japonya", "kore", "hindistan", "pakistan", "afganistan", "taliban", "bangladeş", "tayvan", "vietnam", "tayland", "filipinler", "malezya", "singapur", "myanmar", "kamboçya", "kazakistan", "özbekistan", "kırgızistan", "türkmenistan", "tacikistan", "azerbaycan", "moğolistan", "sri lanka", "nepal", "avustralya", "yeni zelanda", "pekin", "tokyo", "şi cinping", "modi"])),
     ("afrika", kw(["afrika", "nijerya", "kenya", "etiyopya", "somali", "sudan", "libya", "tunus", "cezayir", "fas", "senegal", "mali", "nijer", "çad", "kongo", "ruanda", "uganda", "tanzanya", "gana", "kamerun", "zimbabve", "mozambik", "angola", "burkina"])),
 ]
-TURKEY = kw(["türkiye", "ankara", "istanbul", "izmir", "tbmm", "erdoğan", "chp", "akp", "ak parti", "mhp", "türk "])
+TURKEY = kw(["türkiye", "ankara", "istanbul", "izmir", "tbmm", "erdoğan", "chp", "akp", "ak parti", "mhp", "türk"])
 TR_POL = kw(["chp", "akp", "ak parti", "mhp", "dem parti", "iyi parti", "yeniden refah", "zafer partisi", "tbmm", "meclis", "milletvekili", "seçim", "erdoğan", "bahçeli", "özgür özel", "imamoğlu", "mansur yavaş", "bakan", "kabine", "belediye başkan", "gözaltı", "tutuklan", "iddianame", "anayasa", "kayyum", "muhalefet", "iktidar", "cumhurbaşkan"])
 TR_ECO = kw(["enflasyon", "faiz", "merkez bankası", "tcmb", "tüik", "asgari ücret", "emekli", "maaş", "zam", "dolar", "euro", "borsa", "bist", "vergi", "bütçe", "ihracat", "işsizlik", "kira", "akaryakıt", "benzin", "motorin", "altın", "ekonomi"])
 TR_CUL = kw(["konser", "sergi", "festival", "tiyatro", "sinema", "film", "müze", "kitap", "opera", "bale", "etkinlik", "sahne", "albüm", "galeri", "bienal", "caz", "sanat", "oyuncu", "yönetmen", "ödül"])
 WORLD_ECO = kw(["fed", "wall street", "nasdaq", "dow jones", "s&p", "avrupa merkez", "ecb", "petrol", "brent", "çin ekonomi", "abd ekonomi", "küresel", "ons"])
 CRYPTO = kw(["bitcoin", "kripto", "ethereum", "btc", "blockchain", "binance", "coin"])
-AI = kw(["yapay zeka", "yapay zekâ", "openai", "chatgpt", "gpt", "claude", "anthropic", "gemini", "deepmind", "llm", "copilot", "nvidia", "grok", "mistral", "deepseek", " ai "])
+AI = kw(["yapay zeka", "yapay zekâ", "openai", "chatgpt", "gpt", "claude", "anthropic", "gemini", "deepmind", "büyük dil modeli", "copilot", "nvidia", "grok", "mistral", "deepseek"])
 BJK = kw(["beşiktaş", "bjk", "kara kartal", "siyah-beyaz", "dolmabahçe"])
 DROP = kw(["magazin", "ünlü çift", "aşk yaşıyor", "boşan", "burç", "astroloji", "dizi oyuncusu", "sevgili", "estetik"])
 DROP_URL = re.compile(r"/(magazin|yasam/unlu|astroloji|burc|galeri/magazin)", re.I)
@@ -103,6 +108,8 @@ def classify(kind, title, summary, link):
             return r
         return "tr-gundem" if TURKEY.search(text) else None
     if kind == "tr":
+        if AI.search(text):
+            return "yz"
         if not TURKEY.search(text):
             r = region_of(text)
             if r:
