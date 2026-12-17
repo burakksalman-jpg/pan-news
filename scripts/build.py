@@ -178,7 +178,7 @@ def main():
             day = t.date().isoformat()
             if day not in keep:
                 continue
-            title, summary = clean(e.get("title", ""), 200), clean(e.get("summary", "") or e.get("description", ""))
+            title, summary = clean(e.get("title", ""), 200), clean(e.get("summary", "") or e.get("description", ""), 1200)
             if summary.lower().startswith(title.lower()[:40]):
                 summary = summary[len(title):].strip(" .-–:") if len(summary) > len(title) + 20 else ""
             if kind.startswith("en:"):
