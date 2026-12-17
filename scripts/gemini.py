@@ -172,36 +172,41 @@ def translate():
     judge(cache)
     return done
 
-JUDGE = ("Aşağıda Endonezya ile ilgili haber başlıkları var. Bir Türk okur için Endonezya bölümünü hazırlıyorsun. Görevin ELENECEK haberleri bulmak; "
-         "titiz ol, şüphede kalırsan ele. Şunları ELE: "
-         "(1) küçük kasaba, köy, ilçe ya da tek bir ildeki yerel haberler (Bali hariç); "
-         "(2) 'bakanlık/bakan/hükümet/kurum şunu açıkladı, hedefliyor, teşvik ediyor, destekliyor, planlıyor' türü sıradan resmi açıklama ve niyet haberleri; "
-         "(3) toplantı, ziyaret, imza töreni, atama, protokol ve önemsiz idari haberler; "
-         "(4) şirket tanıtımı ve reklam gibi duran haberler; "
-         "(5) 'X hakkında son haberler' gibi konu sayfaları; "
-         "(6) Endonezya ile ilgisi olmayan haberler. "
-         "TUT: ülke çapında önemli siyaset, ekonomi, toplum, hukuk, afet, büyük olaylar ve tartışmalar; ilgi çekici kültür, yaşam, turizm, eğlence, sanat, festival ve etkinlik haberleri. "
-         "Bali adasıyla ilgili her haberi TUT ve Bali olarak işaretle. "
-         "Sadece JSON döndür: {\"drop\": [elenecek numaralar], \"bali\": [Bali ile ilgili numaralar]}")
+JUDGE_V = 2
+JUDGE = ("Bir Türk okur için Endonezya bölümü hazırlıyorsun. Aşağıdaki her haber için tek tek karar ver.\n"
+         "k=0 (ELE): küçük kasaba, köy, ilçe ya da tek bir ildeki yerel haber (Bali hariç); 'bakan/bakanlık/kurum şunu açıkladı, hedefliyor, teşvik ediyor, "
+         "çağrıda bulundu, destekliyor' türü sıradan resmi açıklama; toplantı, ziyaret, imza töreni, atama, protokol gibi önemsiz idari haber; "
+         "şirket tanıtımı ya da basın bülteni; 'X hakkında son haberler / bilinmesi gerekenler' türü sayfalar; Endonezya ile ilgisi olmayan haber.\n"
+         "k=1 (TUT): ülke çapında önemli siyaset, ekonomi, yasa, hukuk, afet, kaza, toplumsal tartışma, devlet başkanının önemli uluslararası görüşmeleri "
+         "ve anlaşmaları; ilgi çekici kültür, yaşam, turizm, eğlence, sanat, festival ve etkinlik haberleri.\n"
+         "b=1: haber Bali adasıyla ilgiliyse (Bali haberleri her zaman k=1).\n"
+         "Sadece JSON dizi döndür, her haber için bir öğe: [{\"n\":0,\"k\":1,\"b\":0}, ...]")
 
 def judge(cache):
     urls = {i["url"] for f in DATA.glob("20??-??-??.json") for i in load(f, {}).get("sections", {}).get("endonezya", [])}
-    keys = [k for k, v in cache.items() if (v.get("id") or "keep" in v or k in urls) and not v.get("judged")]
-    for i in range(0, len(keys), 60):
-        part = keys[i:i + 60]
-        res = ask(JUDGE + "\n\n" + "\n".join(f"{n}: {cache[k]['title']}" for n, k in enumerate(part)), as_json=True, tokens=800)
-        if not isinstance(res, dict):
+    keys = [k for k, v in cache.items() if (v.get("id") or "keep" in v or k in urls) and v.get("jv") != JUDGE_V]
+    for i in range(0, len(keys), 30):
+        part = keys[i:i + 30]
+        res = ask(JUDGE + "\n\n" + "\n".join(f"{n}: {cache[k]['title']}" for n, k in enumerate(part)), as_json=True, tokens=1500)
+        if not isinstance(res, list):
             continue
-        drop = {int(x) for x in res.get("drop", []) if str(x).isdigit()}
-        bali = {int(x) for x in res.get("bali", []) if str(x).isdigit()}
+        got = {}
+        for r in res:
+            try:
+                got[int(r["n"])] = (int(r.get("k", 1)), int(r.get("b", 0)))
+            except Exception:
+                pass
+        if len(got) < len(part) * 0.8:
+            print("Eleme cevabı eksik geldi, bu grup sonraya kaldı."); continue
         for n, k in enumerate(part):
+            keepit, bali = got.get(n, (1, 0))
             v = cache[k]
-            v["bali"] = n in bali
-            v["keep"] = v["bali"] or n not in drop
-            v["judged"] = True
-            v["d"] = TODAY
-        print("  elenen örnek:", [cache[k]["title"][:50] for n, k in enumerate(part) if not cache[k]["keep"]][:5])
-        print(f"Endonezya eleme: {len(part)} haberden {sum(1 for n in range(len(part)) if n in drop and n not in bali)} elendi")
+            v["bali"] = bool(bali)
+            v["keep"] = bool(bali) or bool(keepit)
+            v["judged"] = True; v["jv"] = JUDGE_V; v["d"] = TODAY
+        print(f"Endonezya eleme: {len(part)} haberden {sum(1 for k in part if not cache[k]['keep'])} elendi")
+        print("  tutulan örnek:", [cache[k]["title"][:45] for k in part if cache[k]["keep"]][:4])
+        print("  elenen örnek:", [cache[k]["title"][:45] for k in part if not cache[k]["keep"]][:4])
         save(DATA / "tr-cache.json", cache)
 
 # ---------- 2) uzun özetler ----------
