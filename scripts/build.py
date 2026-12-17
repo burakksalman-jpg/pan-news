@@ -191,7 +191,7 @@ def weather():
         return None
 
 def main():
-    from common import wanted, detail_of, sec_of
+    from common import wanted, detail_of, sec_of, is_bali
     keep = {(NOW.date() - dt.timedelta(days=i)).isoformat() for i in range(KEEP_DAYS)}
     pool = load(DATA / "pool.json", None)
     if pool is None:  # ilk kez: mevcut günlerdeki haberleri havuza al
@@ -270,7 +270,8 @@ def main():
         s = scores.get(k)
         dd = detail_of(details.get(k))
         sec = sec_of(v, s)
-        if not wanted(sec, s) or not dd.get("text"):
+        bali = sec == "endonezya" and is_bali(v, dd.get("title", ""))
+        if not wanted(sec, s, bali) or not dd.get("text"):
             continue
         it = {x: v[x] for x in ("id", "source", "time", "ts") if x in v}
         it["title"] = dd.get("title") or v["title"]
@@ -279,7 +280,7 @@ def main():
         it["p"] = s.get("p", 0)
         if v.get("img"):
             it["img"] = v["img"]
-        if sec == "endonezya" and (v.get("bali") or s.get("bali")):
+        if bali:
             it["bali"] = True
         days[v["day"]]["sections"].setdefault(sec, []).append(it)
 

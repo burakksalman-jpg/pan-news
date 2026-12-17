@@ -6,7 +6,11 @@ Günde 4 kez (09:00, 13:00, 18:00, 23:30):
 Ücretsiz sınır dolarsa ya da bir hata olursa durur; site o ana kadar hazır olanlarla çalışır."""
 import json, os, re, html, sys, time, urllib.request, urllib.error, urllib.parse, datetime as dt
 from html.parser import HTMLParser
-from common import DATA, TZ, wanted, load, save, detail_of, sec_of, SECTIONS
+from common import DATA, TZ, wanted as _wanted, load, save, detail_of, sec_of, SECTIONS, is_bali
+
+def want(v, s):
+    sec = sec_of(v, s)
+    return _wanted(sec, s, sec == "endonezya" and is_bali(v))
 
 NOW = dt.datetime.now(TZ)
 TODAY = NOW.date().isoformat()
@@ -105,13 +109,13 @@ SCORE_RULES = (
     "yerel küçük olaylar (tek ilçe kazası, küçük yangın, sıradan asayiş), magazin, tarif, maç yayın saati, küçük maç skorları, antrenman haberleri, "
     "reklam ve şirket tanıtımı, 'bilinmesi gerekenler' türü içerikler. Emin değilsen 5 ver (gösterilmez).\n"
     "Beşiktaş: maç sonucu, transfer, sakatlık, teknik direktör ve yönetim kararı gibi gerçek gelişmeler 6 ve üzeri; hakem, yayın, antrenman 1-3.\n"
-    "Endonezya: aynı ölçü geçerli (ülke çapında önemli ya da günlük özete girecek kadar ilgi çekici olanlar 7+). Bali adasıyla ilgili habere b=1 ver.\n"
+    "Endonezya: aynı ölçü geçerli (ülke çapında önemli ya da günlük özete girecek kadar ilgi çekici olanlar 7+).\n"
     "Bölüm (s): haberin İÇERİĞİNE bakarak (kaynağına göre değil) şu kodlardan birini seç: "
     "tr-gundem (Türkiye genel), tr-siyaset (Türkiye siyaset ve yargı), tr-ekonomi (Türkiye ekonomisi), tr-kultur (Türkiye kültür-sanat), "
     "kuzey-amerika, guney-amerika, avrupa (Rusya-Ukrayna dahil), ortadogu (İran dahil), asya (Avustralya dahil), afrika, endonezya (Endonezya ve Bali), "
     "ekonomi (dünya ekonomisi ve piyasalar), besiktas, spor, teknoloji, yz (yapay zekâ), kripto.\n"
     "Tekrar: yeni haber, listedeki önceki bir haberle (K kodlu ya da kendinden önceki N kodlu) AYNI OLAYI anlatıyorsa dup alanına o kodu yaz; değilse null.\n"
-    "Sadece JSON dizi döndür, her N için bir öğe: [{\"n\":0,\"p\":7,\"s\":\"tr-siyaset\",\"dup\":null,\"b\":0}]")
+    "Sadece JSON dizi döndür, her N için bir öğe: [{\"n\":0,\"p\":7,\"s\":\"tr-siyaset\",\"dup\":null}]")
 
 def score(pool, scores):
     days = {v.get("day") for v in pool.values()}  # havuzda yalnızca son 3 gün var
@@ -120,7 +124,7 @@ def score(pool, scores):
     done = 0
     for i in range(0, len(new), SCORE_BATCH):
         part = new[i:i + SCORE_BATCH]
-        kept = [k for k, v in pool.items() if v.get("day") in days and scores.get(k, {}).get("v") == SCORE_V and wanted(sec_of(v, scores.get(k)), scores.get(k))]
+        kept = [k for k, v in pool.items() if v.get("day") in days and scores.get(k, {}).get("v") == SCORE_V and want(v, scores.get(k))]
         kept.sort(key=lambda k: -scores[k].get("p", 0))
         kept = kept[:150]
         lines = ["Daha önce seçilmiş haberler:"] + [f"K{j}: {pool[k]['title']}" for j, k in enumerate(kept)]
@@ -151,7 +155,7 @@ def score(pool, scores):
             except Exception:
                 p = 1
             s = r.get("s") if r.get("s") in SECTIONS else pool[k]["sec"]
-            scores[k] = {"p": p, "dup": d, "s": s, "bali": bool(r.get("b")) and s == "endonezya", "v": SCORE_V}
+            scores[k] = {"p": p, "dup": d, "s": s, "v": SCORE_V}
             done += 1
         save(DATA / "score-cache.json", scores)
     return done
@@ -213,7 +217,7 @@ def tidy(s):
 
 def summaries(pool, scores, details):
     fails = load(DATA / "detail-fail.json", {})
-    todo = [k for k, v in pool.items() if wanted(sec_of(v, scores.get(k)), scores.get(k)) and not detail_of(details.get(k)).get("text") and fails.get(k, 0) < 2]
+    todo = [k for k, v in pool.items() if want(v, scores.get(k)) and not detail_of(details.get(k)).get("text") and fails.get(k, 0) < 2]
     todo.sort(key=lambda k: (pool[k]["day"] == TODAY, scores[k].get("p", 0), pool[k]["ts"]), reverse=True)
     todo = todo[:MAX_SUM]
     done = 0
@@ -288,7 +292,7 @@ def digest(pool, scores, details, mode):
         end = NOW.timestamp() + 60
         label, tm, n = "Gece neler oldu", "09:00", "30-40 (gece az haber varsa daha az)"
     group_of = {s: g for g, secs in DIGEST_GROUPS for s in secs}
-    cand = [k for k, v in pool.items() if start <= v["ts"] < end and wanted(sec_of(v, scores.get(k)), scores.get(k)) and detail_of(details.get(k)).get("text")]
+    cand = [k for k, v in pool.items() if start <= v["ts"] < end and want(v, scores.get(k)) and detail_of(details.get(k)).get("text")]
     cand.sort(key=lambda k: (-scores[k]["p"], -pool[k]["ts"]))
     cand = cand[:90]
     if len(cand) < 5:

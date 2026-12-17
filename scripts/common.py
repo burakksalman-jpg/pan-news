@@ -1,5 +1,5 @@
 """PAN news: build.py ve gemini.py'nin ortak ayarları."""
-import json, pathlib, datetime as dt
+import json, re, pathlib, datetime as dt
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -17,11 +17,19 @@ def sec_of(v, s):
     x = (s or {}).get("s")
     return x if x in SECTIONS else v["sec"]
 
-def wanted(sec, s):
+BALI = re.compile(r"(?<![0-9a-zçğıöşüâî])(bali|denpasar|ubud|kuta|canggu|seminyak|sanur|nusa dua|nusa penida|uluwatu|jimbaran|legian|gianyar|"
+                  r"tabanan|buleleng|karangasem|klungkung|ngurah rai)(?![0-9a-zçğıöşüâî])")
+
+def is_bali(v, extra=""):
+    """Haberin başlığında ya da metninde Bali veya Bali'deki bir yer adı geçiyor mu?"""
+    t = " ".join([v.get("title", ""), v.get("summary", ""), v.get("full", "")[:1500], extra])
+    return bool(BALI.search(t.replace("İ", "i").replace("I", "ı").lower()))
+
+def wanted(sec, s, bali=False):
     """Gemini'nin puanına göre haber bölümde gösterilsin mi?"""
     if not s or s.get("dup"):
         return False
-    if sec == "endonezya" and s.get("bali"):
+    if sec == "endonezya" and bali:
         return True  # Bali haberleri hiç elenmez
     return s.get("p", 0) >= MIN_SCORE.get(sec, DEFAULT_MIN)
 
