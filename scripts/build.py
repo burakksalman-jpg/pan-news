@@ -10,7 +10,7 @@ TZ = dt.timezone(dt.timedelta(hours=3))  # Türkiye, yaz saati yok
 NOW = dt.datetime.now(TZ)
 KEEP_DAYS = 3
 CAP = 30  # bir bölümde bir günde en fazla haber
-UA = "Mozilla/5.0 (PAN news kişisel haber okuyucu)"
+UA = "Mozilla/5.0 (compatible; PAN-news-reader/1.0)"
 
 # kaynak adı, adres, tür. tür: tr (Türkiye gündemi), world (Türkçe dünya), eco, tech, sport, en:<bölge> (çeviri bekler)
 FEEDS = [
