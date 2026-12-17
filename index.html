@@ -77,6 +77,8 @@ header{background:var(--or);color:var(--beige);padding:calc(env(safe-area-inset-
 .item{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:16px;padding:16px}
 .item h4{margin:0 0 8px;font-size:19px;line-height:1.28;font-weight:700}
 .item p{margin:0 0 12px}
+.dg{margin-top:14px;min-height:96px;width:100%}
+.dgl ul{margin:0;padding-left:18px}.dgl li{margin:0 0 8px;line-height:1.45}
 .item .by{font-size:12px;color:var(--soft);margin-top:-4px}
 .src{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:14px;font-weight:600;color:var(--c);border:1.5px solid var(--c);border-radius:999px;padding:8px 14px;min-height:40px}
 .src small{font-weight:500;color:var(--soft)}
@@ -112,6 +114,7 @@ const tile=(id,title,c,n,f,group,wide)=>`<button class="tile${wide?' wide':''}" 
 const drawHome=()=>{
   const W=D.weather;$('wx').innerHTML=W?`<strong>${esc(W.temp)}</strong>${esc(W.desc)}<br>${esc(W.range||'')}`:'';
   const T=TREE.filter(t=>count(t));let h='';
+  if(D.digest?.sections?.length)h+=`<button class="tile wide dg" data-s="ozet" style="--c:#1C1714"><span class="g">${esc(D.digest.time||'23:00')}</span><h3>Günün özeti</h3><p>Bugün olan her şey, tek ekranda kısa kısa</p></button>`;
   if(D.highlights?.length)h+=`<div class="hl"><h2>Günün öne çıkanları</h2><ol>${D.highlights.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`;
   if(D.markets?.length)h+=`<div class="mk">${D.markets.map(k=>{const c=String(k.change||'');const cl=/^[-−]/.test(c)?'dn':c?'up':'';return `<div><small>${esc(k.label)}</small><strong>${esc(k.value)}</strong>${c?`<em class="${cl}">${esc(c)}</em>`:''}</div>`}).join('')}</div>`;
   h+=T.length?`<div class="grid">${T.map((t,i)=>tile(t.id,t.title,t.c,count(t),first(t),t.kids?t.kids.length+' başlık':'',T.length%2&&i===T.length-1)).join('')}</div>`:`<div class="empty">${D.status==='error'?'Bu günün haberleri yüklenemedi.':'Haberler hazırlanıyor. Biraz sonra tekrar bak.'}</div>`;
@@ -131,7 +134,8 @@ const openLeaf=L=>{
 };
 const view=()=>{$('home').hidden=true;document.querySelector('header').hidden=true;$('sec').hidden=false;scrollTo(0,0)};
 const show=()=>{$('sec').hidden=true;$('home').hidden=false;document.querySelector('header').hidden=false};
-const route=()=>{const id=location.hash.slice(1);if(!id||!D)return show();const g=TREE.find(t=>t.id===id&&t.kids);if(g)return openGroup(g);if(LEAF[id])return openLeaf(LEAF[id]);show()};
+const openDigest=()=>{const g=D.digest;$('sec').innerHTML=head('#1C1714','Günün özeti',dayName(cur),'')+`<div class="list dgl">${g.sections.map(x=>`<section class="item" style="--c:#E2622B"><h4>${esc(x.title)}</h4><ul>${(x.items||[]).map(i=>`<li>${esc(i)}</li>`).join('')}</ul></section>`).join('')}</div>`;view()};
+const route=()=>{const id=location.hash.slice(1);if(!id||!D)return show();if(id==='ozet'&&D.digest)return openDigest();const g=TREE.find(t=>t.id===id&&t.kids);if(g)return openGroup(g);if(LEAF[id])return openLeaf(LEAF[id]);show()};
 const pick=async iso=>{cur=iso;drawDays();$('note').hidden=true;try{D=await load(iso)}catch(e){D={status:'error',sections:{}}}drawHome();route()};
 $('days').addEventListener('click',e=>{const b=e.target.closest('button');if(b){if(location.hash)history.replaceState(null,'',location.pathname);pick(b.dataset.d)}});
 document.addEventListener('click',e=>{const t=e.target.closest('.tile');if(t){location.hash=t.dataset.s;return}const b=e.target.closest('.back');if(b){location.hash=b.dataset.back?b.dataset.back:'';if(!b.dataset.back)history.replaceState(null,'',location.pathname),show()}});

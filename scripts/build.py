@@ -219,15 +219,19 @@ def main():
         d["updated"] = NOW.strftime("%H:%M")
         if day == NOW.date().isoformat() and w:
             d["weather"] = w
+        dg = load(DATA / f"digest-{day}.json", None)
+        if dg:
+            d["digest"] = dg
         hl = load(DATA / f"highlights-{day}.json", None)
         if hl:
             d["highlights"] = hl.get("items", [])
             if hl.get("markets"):
                 d["markets"] = hl["markets"]
         save(DATA / f"{day}.json", d)
-    for f in DATA.glob("highlights-*.json"):
-        if f.stem.replace("highlights-", "") not in keep:
-            f.unlink()
+    for pre in ("highlights-", "digest-"):
+        for f in DATA.glob(pre + "*.json"):
+            if f.stem.replace(pre, "") not in keep:
+                f.unlink()
 
     save(DATA / "en-queue.json", [q for q in queue.values() if q["link"] not in tr_cache and q.get("day") in keep])
     save(DATA / "tr-cache.json", {k: v for k, v in tr_cache.items() if any(k == i["url"] for d in days.values() for s in d["sections"].values() for i in s) or k in queue})
