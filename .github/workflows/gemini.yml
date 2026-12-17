@@ -1,0 +1,44 @@
+name: Sabah özetleri (Gemini, ücretsiz)
+
+on:
+  schedule:
+    - cron: "41 5 * * *"   # 08:41 Türkiye saati; GitHub sıradan dolayı birkaç dakika geç başlatabilir
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  gemini:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install feedparser==6.0.11
+      - run: python scripts/build.py
+      - name: Çeviri (Gemini)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python scripts/gemini.py translate
+        continue-on-error: true
+      - run: python scripts/build.py
+      - name: Uzun özetler ve öne çıkanlar (Gemini)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python scripts/gemini.py rest
+        continue-on-error: true
+      - run: python scripts/build.py
+      - name: Kaydet
+        run: |
+          rm -f data/.gemini-stop
+          git config user.name "pan-news-bot"
+          git config user.email "pan-news-bot@users.noreply.github.com"
+          git add -A data days.json
+          git diff --cached --quiet || (git commit -m "Sabah özetleri (Gemini)" && git pull --rebase && git push)

@@ -1,0 +1,247 @@
+"""PAN news: Google Gemini (ücretsiz katman) ile sabah işleri. Claude kullanmaz.
+1) İngilizce BBC haberlerinin başlık ve kısa özetini Türkçeye çevirir.
+2) Önemli 20 haberin sayfasını açıp 5-8 cümlelik Türkçe özet yazar.
+3) "Günün öne çıkanları"nı yazar.
+Ücretsiz sınır dolarsa ya da bir hata olursa sessizce durur; site kısa özetlerle çalışmaya devam eder."""
+import json, os, re, html, time, pathlib, urllib.request, urllib.error, datetime as dt
+from html.parser import HTMLParser
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DATA = ROOT / "data"
+TZ = dt.timezone(dt.timedelta(hours=3))
+NOW = dt.datetime.now(TZ)
+TODAY = NOW.date().isoformat()
+KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+API = "https://generativelanguage.googleapis.com/v1beta"
+UA = "Mozilla/5.0 (compatible; PAN-news-reader/1.0)"
+PREFER = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-flash-lite-latest"]
+GAP = 5  # istekler arası bekleme (saniye), dakikalık sınırı aşmamak için
+
+PLAN = [  # (grup adı, bölümler, kaç haber)
+    ("Türkiye", ["tr-siyaset", "tr-gundem", "tr-ekonomi"], 8),
+    ("Dünya", ["kuzey-amerika", "avrupa", "ortadogu", "asya", "guney-amerika", "afrika", "endonezya", "ekonomi"], 6),
+    ("Spor", ["besiktas", "spor"], 4),
+    ("Teknoloji", ["yz", "teknoloji"], 2),
+]
+
+class Stop(Exception):
+    """Ücretsiz sınır doldu ya da anahtar çalışmıyor: bugünlük dur."""
+
+def load(p, d):
+    try:
+        return json.loads(p.read_text("utf-8"))
+    except Exception:
+        return d
+
+def save(p, o):
+    p.write_text(json.dumps(o, ensure_ascii=False, separators=(",", ":")), "utf-8")
+
+def http(url, body=None, timeout=90):
+    h = {"User-Agent": UA}
+    if "googleapis" in url:
+        h["x-goog-api-key"] = KEY
+    if body is not None:
+        h["Content-Type"] = "application/json"
+        body = json.dumps(body).encode()
+    with urllib.request.urlopen(urllib.request.Request(url, data=body, headers=h), timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+def pick_model():
+    try:
+        names = [m["name"].split("/")[-1] for m in http(f"{API}/models?pageSize=200").get("models", [])
+                 if "generateContent" in m.get("supportedGenerationMethods", [])]
+    except urllib.error.HTTPError as e:
+        raise Stop(f"Model listesi alınamadı (HTTP {e.code}) — anahtar geçersiz olabilir.")
+    for p in PREFER:
+        if p in names:
+            return p
+    lite = sorted([n for n in names if "flash-lite" in n and "preview" not in n], reverse=True)
+    if lite:
+        return lite[0]
+    raise Stop("Uygun ücretsiz model bulunamadı. Mevcut: " + ", ".join(names[:15]))
+
+MODEL = None
+USED = 0
+
+def ask(prompt, as_json=False, tokens=900):
+    global USED
+    body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.2, "maxOutputTokens": tokens}}
+    if as_json:
+        body["generationConfig"]["responseMimeType"] = "application/json"
+    time.sleep(GAP)
+    try:
+        out = http(f"{API}/models/{MODEL}:generateContent", body)
+    except urllib.error.HTTPError as e:
+        msg = e.read()[:300].decode("utf-8", "replace")
+        if e.code in (429, 401, 403):
+            raise Stop(f"Gemini HTTP {e.code}: {msg[:160]}")
+        print(f"Gemini HTTP {e.code}: {msg[:160]}")
+        return None
+    USED += 1
+    try:
+        text = "".join(p.get("text", "") for p in out["candidates"][0]["content"]["parts"]).strip()
+    except Exception:
+        return None
+    if as_json:
+        text = re.sub(r"^```(?:json)?|```$", "", text.strip()).strip()
+        try:
+            return json.loads(text)
+        except Exception:
+            print("Gemini JSON değil:", text[:120])
+            return None
+    return text
+
+# ---------- makale metni ----------
+class Text(HTMLParser):
+    def __init__(self):
+        super().__init__(); self.ps, self.cur, self.depth, self.skip = [], [], 0, 0
+    def handle_starttag(self, tag, a):
+        if tag in ("script", "style", "nav", "footer", "aside", "form"): self.skip += 1
+        if tag == "p": self.depth += 1; self.cur = []
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "nav", "footer", "aside", "form") and self.skip: self.skip -= 1
+        if tag == "p" and self.depth:
+            self.depth -= 1; t = re.sub(r"\s+", " ", "".join(self.cur)).strip()
+            if len(t) > 40: self.ps.append(t)
+    def handle_data(self, d):
+        if self.depth and not self.skip: self.cur.append(d)
+
+def article(url):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "tr,en"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        raw = r.read(1_500_000).decode(r.headers.get_content_charset() or "utf-8", "replace")
+    p = Text(); p.feed(raw)
+    seen, out = set(), []
+    for t in p.ps:
+        if t not in seen: seen.add(t); out.append(html.unescape(t))
+    return "\n".join(out)[:7000]
+
+# ---------- 1) çeviri ----------
+def translate():
+    queue = load(DATA / "en-queue.json", [])
+    cache = load(DATA / "tr-cache.json", {})
+    todo = [q for q in queue if q["link"] not in cache]
+    done = 0
+    for i in range(0, len(todo), 40):
+        part = todo[i:i + 40]
+        items = [{"n": n, "title": q["title"], "summary": q.get("summary", "")} for n, q in enumerate(part)]
+        res = ask("Aşağıdaki İngilizce haber başlıklarını ve kısa özetlerini doğal, sade Türkçeye çevir. "
+                  "Başlık en fazla 14 kelime, özet 1-2 kısa cümle (özet boşsa boş bırak). Anlamı koru, tarafsız ol, bilgi ekleme. "
+                  "Sadece şu biçimde JSON dizi döndür: [{\"n\":0,\"title\":\"...\",\"summary\":\"...\"}]\n\n"
+                  + json.dumps(items, ensure_ascii=False), as_json=True, tokens=8000)
+        if not isinstance(res, list):
+            continue
+        for r in res:
+            try:
+                q = part[int(r["n"])]
+                if r.get("title"):
+                    cache[q["link"]] = {"title": str(r["title"]).strip(), "summary": str(r.get("summary", "")).strip()}
+                    done += 1
+            except Exception:
+                pass
+        save(DATA / "tr-cache.json", cache)
+    return done
+
+# ---------- 2) uzun özetler ----------
+def day_items():
+    d = load(DATA / f"{TODAY}.json", {})
+    return d.get("sections", {})
+
+def choose(sections, cache):
+    """Her gruptan önemli haberleri Gemini'ye seçtirir; olmazsa en yenileri alır."""
+    pools, lines = {}, []
+    for g, secs, n in PLAN:
+        pool = [i for s in secs for i in sections.get(s, []) if i["url"] not in cache]
+        pool.sort(key=lambda i: (0 if i in sections.get("besiktas", []) else 1, -i["ts"]))
+        pool = pool[:40]
+        pools[g] = pool
+        lines.append(f"## {g} ({n} seç)")
+        lines += [f"{g[0]}{k}: {i['title']}" for k, i in enumerate(pool)]
+    picked = {}
+    res = ask("Türkiye'de yaşayan bir okur için bugünün en önemli haberlerini seç. Her gruptan parantezde yazan sayı kadar seç. "
+              "Aynı olayı anlatan haberlerden yalnızca birini seç. Magazin seçme. Spor grubunda Beşiktaş haberi varsa en az birini mutlaka seç. "
+              "Sadece kodları JSON dizi olarak döndür, örnek: [\"T0\",\"D3\"]\n\n" + "\n".join(lines), as_json=True, tokens=400)
+    codes = res if isinstance(res, list) else []
+    for g, secs, n in PLAN:
+        chosen = []
+        for c in codes:
+            c = str(c)
+            if c[:1] == g[0] and c[1:].isdigit() and int(c[1:]) < len(pools[g]):
+                it = pools[g][int(c[1:])]
+                if it not in chosen: chosen.append(it)
+        bjk = [i for i in pools[g] if i in sections.get("besiktas", [])]
+        if g == "Spor" and bjk and not any(i in bjk for i in chosen):
+            chosen.insert(0, bjk[0])
+        for it in pools[g]:  # eksik kalırsa en yenilerle tamamla (sayfası açılmazsa yedek)
+            if it not in chosen: chosen.append(it)
+        picked[g] = (chosen, n)
+    return picked
+
+SUM = ("Aşağıda bir haber makalesinin metni var. Bu haberi, okuyan kişi kaynağa hiç gitmeden tüm olayı anlayacak şekilde Türkçe özetle. "
+       "Kurallar: 5-8 cümle (yaklaşık 90-150 kelime), 2-3 kısa paragraf, paragraflar arasında boş satır. Kendi cümlelerinle yaz, makaleden cümle kopyalama. "
+       "Ne oldu, kim, ne zaman, nerede, önemli rakamlar ve açıklamalar (kimin söylediğini belirt), sonrasında ne olacak (makale söylüyorsa). "
+       "Tarafsız dil, yorum ve tahmin yok, metinde olmayan bilgi ekleme. Haber bir iddiaysa bunu açıkça belirt. Sadece özeti yaz, başlık yazma.")
+
+def details():
+    cache = load(DATA / "detail-cache.json", {})
+    sections = day_items()
+    if not sections:
+        return 0
+    done = 0
+    for g, (cands, n) in choose(sections, cache).items():
+        got = 0
+        for it in cands:
+            if got >= n:
+                break
+            try:
+                text = article(it["url"])
+            except Exception as e:
+                print("Sayfa açılmadı:", it["url"][:80], str(e)[:60]); continue
+            if len(text) < 300:
+                continue
+            s = ask(f"{SUM}\n\nBaşlık: {it['title']}\n\nMetin:\n{text}", tokens=700)
+            if s:
+                cache[it["url"]] = re.sub(r"\n{2,}", "\n", s.strip())
+                got += 1; done += 1
+                save(DATA / "detail-cache.json", cache)
+    return done
+
+# ---------- 3) öne çıkanlar ----------
+def highlights():
+    sections = day_items()
+    titles = [i["title"] for s in ("tr-siyaset", "tr-gundem", "tr-ekonomi", "kuzey-amerika", "avrupa", "ortadogu", "asya", "ekonomi", "besiktas")
+              for i in sections.get(s, [])[:12]]
+    if not titles:
+        return False
+    res = ask("Aşağıdaki bugünkü haber başlıklarından Türkiye'deki bir okur için en önemli 3 gelişmeyi seç. Her birini tek, kısa, tarafsız, "
+              "eksiksiz bir Türkçe cümleyle yaz; başlıklarda olmayan bilgi ekleme. Aynı olayı iki kez yazma. "
+              "Sadece JSON dizi döndür: [\"...\",\"...\",\"...\"]\n\n" + "\n".join("- " + t for t in titles), as_json=True, tokens=500)
+    if isinstance(res, list) and res:
+        save(DATA / f"highlights-{TODAY}.json", {"items": [str(x).strip() for x in res[:3]]})
+        return True
+    return False
+
+def main(stage):
+    global MODEL
+    if not KEY:
+        print("GEMINI_API_KEY bulunamadı; bugün yalnızca kısa özetler görünecek."); return
+    stop = DATA / ".gemini-stop"
+    if stage == "translate":
+        stop.unlink(missing_ok=True)
+    elif stop.exists():
+        print("Ücretsiz sınır bu sabah doldu; uzun özet atlandı."); return
+    try:
+        MODEL = pick_model(); print("Model:", MODEL)
+        if stage == "translate":
+            print("Çevrilen:", translate())
+        else:
+            print("Uzun özet:", details())
+            print("Öne çıkanlar:", "yazıldı" if highlights() else "yazılamadı")
+    except Stop as e:
+        print("Durduruldu:", e); stop.write_text("1")
+    print("Gemini isteği:", USED)
+
+if __name__ == "__main__":
+    import sys
+    main(sys.argv[1] if len(sys.argv) > 1 else "rest")
