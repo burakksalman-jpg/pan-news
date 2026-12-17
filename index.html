@@ -133,8 +133,8 @@ const card=a=>`<article class="item"><h4>${esc(a.title)}</h4>${a.detail?a.detail
 const openLeaf=L=>{
   const A=items(L.id),full=A.filter(a=>a.detail),rest=A.filter(a=>!a.detail);
   let h=full.map(card).join('');
-  if(!full.length&&rest.length)h+='<div class="empty">Bu başlıkta henüz tam özet yok. Özetler sabah, öğlen ve akşam ekleniyor.</div>';
-  if(rest.length)h+=`<details class="more"><summary>Diğer başlıklar (${rest.length}) · kısa</summary>${rest.map(card).join('')}</details>`;
+  if(!full.length)h+=rest.map(card).join('');
+  else if(rest.length)h+=`<details class="more"><summary>Diğer başlıklar (${rest.length}) · kısa</summary>${rest.map(card).join('')}</details>`;
   $('sec').innerHTML=head(L.c,L.title,L.parent?L.parent.title:'',L.parent?L.parent.id:'')+`<div class="list" style="--c:${L.c}">${h||'<div class="empty">Bu gün için haber yok.</div>'}</div>`;
   view();
 };

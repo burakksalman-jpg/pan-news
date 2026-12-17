@@ -12,10 +12,10 @@ KEEP_DAYS = 3
 CAP = 30  # bir bölümde bir günde en fazla haber
 UA = "Mozilla/5.0 (compatible; PAN-news-reader/1.0)"
 
-# kaynak adı, adres, tür. tür: tr (Türkiye gündemi), world (Türkçe dünya), eco, tech, sport, en:<bölge> (çeviri bekler)
+# kaynak adı, adres, tür. tür: tr (Türkiye gündemi), world (Türkçe dünya), eco, tech, sport
 FEEDS = [
     ("Medyascope", "https://medyascope.tv/feed/", "tr"),
-        ("Sözcü", "https://www.sozcu.com.tr/feeds-rss-category-sozcu", "tr"),
+    ("Sözcü", "https://www.sozcu.com.tr/feeds-rss-category-sozcu", "tr"),
     ("Cumhuriyet", "https://www.cumhuriyet.com.tr/rss/son_dakika.xml", "tr"),
     ("BirGün", "https://www.birgun.net/rss/home", "tr"),
     ("bianet", "https://bianet.org/rss/bianet", "tr"),
@@ -26,12 +26,6 @@ FEEDS = [
     ("Webtekno", "https://www.webtekno.com/rss.xml", "tech"),
     ("ShiftDelete", "https://shiftdelete.net/feed", "tech"),
     ("Sözcü Spor", "https://www.sozcu.com.tr/feeds-rss-category-spor", "sport"),
-    ("BBC News", "https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml", "en:kuzey-amerika"),
-    ("BBC News", "https://feeds.bbci.co.uk/news/world/latin_america/rss.xml", "en:guney-amerika"),
-    ("BBC News", "https://feeds.bbci.co.uk/news/world/europe/rss.xml", "en:avrupa"),
-    ("BBC News", "https://feeds.bbci.co.uk/news/world/middle_east/rss.xml", "en:ortadogu"),
-    ("BBC News", "https://feeds.bbci.co.uk/news/world/asia/rss.xml", "en:asya"),
-    ("BBC News", "https://feeds.bbci.co.uk/news/world/africa/rss.xml", "en:afrika"),
 ]
 
 EXACT = {"bali", "rio", "fas", "mali", "çad", "gana", "peru", "papa", "fed", "ons", "kongo", "nijer", "irak", "iran", "umman", "kore", "çin", "abd", "ab", "nato", "gpt", "btc", "coin", "film", "caz", "sahne", "zam", "kira", "altın", "euro", "dolar", "türk", "akp", "chp", "mhp", "bist"}
@@ -157,9 +151,7 @@ def main():
     for f in DATA.glob("20??-??-??.json"):
         days[f.stem] = load(f, {})
     keep = {(NOW.date() - dt.timedelta(days=i)).isoformat() for i in range(KEEP_DAYS)}
-    tr_cache = load(DATA / "tr-cache.json", {})
     details = load(DATA / "detail-cache.json", {})
-    queue = {q["link"]: q for q in load(DATA / "en-queue.json", [])}
     status = {}
 
     for name, url, kind in FEEDS:
@@ -182,16 +174,7 @@ def main():
             title, summary = clean(e.get("title", ""), 200), clean(e.get("summary", "") or e.get("description", ""), 1200)
             if summary.lower().startswith(title.lower()[:40]):
                 summary = summary[len(title):].strip(" .-–:") if len(summary) > len(title) + 20 else ""
-            if kind.startswith("en:"):
-                region = kind[3:]
-                tr = tr_cache.get(link)
-                if not tr:
-                    if link not in queue:
-                        queue[link] = {"link": link, "title": title, "summary": summary, "region": region, "day": day}
-                    continue
-                sec, title, summary, src = region, tr["title"], tr.get("summary", ""), "BBC News (çeviri)"
-            else:
-                sec, src = classify(kind, title, summary, link), name
+            sec, src = classify(kind, title, summary, link), name
             if not sec:
                 continue
             d = days.setdefault(day, {"date": day, "sections": {}})
@@ -209,6 +192,8 @@ def main():
             del days[day]
             continue
         d = days[day]
+        for sec in list(d["sections"]):
+            d["sections"][sec] = [i for i in d["sections"][sec] if not i.get("source", "").startswith("BBC News (")]
         for sec, items in d["sections"].items():
             items.sort(key=lambda i: i["ts"], reverse=True)
             d["sections"][sec] = items[:CAP]
@@ -233,8 +218,6 @@ def main():
             if f.stem.replace(pre, "") not in keep:
                 f.unlink()
 
-    save(DATA / "en-queue.json", [q for q in queue.values() if q["link"] not in tr_cache and q.get("day") in keep])
-    save(DATA / "tr-cache.json", {k: v for k, v in tr_cache.items() if any(k == i["url"] for d in days.values() for s in d["sections"].values() for i in s) or k in queue})
     live = {i["url"] for d in days.values() for sec in d["sections"].values() for i in sec}
     save(DATA / "detail-cache.json", {k: v for k, v in details.items() if k in live})
     save(ROOT / "days.json", {"days": sorted(days), "updated": NOW.isoformat(timespec="minutes")})

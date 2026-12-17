@@ -6,11 +6,10 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["scripts/**", ".github/workflows/**", "data/tr-cache.json", "data/detail-cache.json", "data/highlights-*.json", "data/digest-*.json"]
+    paths: ["scripts/**", ".github/workflows/**", "data/detail-cache.json", "data/highlights-*.json", "data/digest-*.json"]
 
 permissions:
   contents: write
-  models: read
 
 concurrency:
   group: update
@@ -26,13 +25,6 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install feedparser==6.0.11
-      - run: python scripts/build.py
-      - name: Özetle (GitHub Models, ücretsiz)
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PER_RUN: "0"
-        run: python scripts/summarize.py
-        continue-on-error: true
       - run: python scripts/build.py
       - name: Kaydet
         run: |
