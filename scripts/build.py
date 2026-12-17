@@ -307,7 +307,10 @@ def main():
                 f.unlink()
 
     save(DATA / "en-queue.json", [q for q in queue.values() if q["link"] not in tr_cache and q.get("day") in keep])
-    save(DATA / "tr-cache.json", {k: v for k, v in tr_cache.items() if any(k == i["url"] for d in days.values() for s in d["sections"].values() for i in s) or k in queue})
+    live_urls = {i["url"] for d in days.values() for s in d["sections"].values() for i in s}
+    oldest = min(keep)
+    save(DATA / "tr-cache.json", {k: v for k, v in tr_cache.items()
+                                  if k in live_urls or k in queue or (v.get("keep") is False and v.get("d", "") >= oldest)})
     live = {i["url"] for d in days.values() for sec in d["sections"].values() for i in sec}
     save(DATA / "detail-cache.json", {k: v for k, v in details.items() if k in live})
     save(ROOT / "days.json", {"days": sorted(days), "updated": NOW.isoformat(timespec="minutes")})

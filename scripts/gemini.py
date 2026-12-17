@@ -199,6 +199,8 @@ def judge(cache):
             v["bali"] = n in bali
             v["keep"] = v["bali"] or n not in drop
             v["judged"] = True
+            v["d"] = TODAY
+        print("  elenen örnek:", [cache[k]["title"][:50] for n, k in enumerate(part) if not cache[k]["keep"]][:5])
         print(f"Endonezya eleme: {len(part)} haberden {sum(1 for n in range(len(part)) if n in drop and n not in bali)} elendi")
         save(DATA / "tr-cache.json", cache)
 
