@@ -137,29 +137,53 @@ def article(url):
     return "\n".join(out)[:7000]
 
 # ---------- 1) çeviri ----------
+ID_RULES = ("Ek olarak her haber için iki alan ver: \"bali\": haber Bali adasıyla ilgiliyse true. "
+            "\"keep\": Endonezya okuru için yayımlanmaya değerse true. Şunlar false olsun: Endonezya ile ilgisi olmayan haberler; küçük kasaba, köy ya da ilçe "
+            "düzeyindeki yerel haberler; 'bakanlık/kurum şunu açıkladı, şunu planlıyor' türü sıradan resmi duyurular; önemsiz idari haberler, protokol ziyaretleri, "
+            "toplantı ve imza törenleri. Şunlar true olsun: ülke çapında önemli siyaset, ekonomi, toplum, hukuk, afet ve büyük olaylar; ayrıca ilgi çekici kültür, "
+            "yaşam, turizm, eğlence, sanat, festival ve etkinlik haberleri. Bali haberleri her zaman true.")
+
 def translate():
     queue = load(DATA / "en-queue.json", [])
     cache = load(DATA / "tr-cache.json", {})
     todo = [q for q in queue if q["link"] not in cache]
+    # Endonezya'da daha önce çevrilmiş ama elenip elenmeyeceğine bakılmamış haberleri de değerlendir
+    day = load(DATA / f"{TODAY}.json", {})
+    for d in [day] + [load(f, {}) for f in DATA.glob("20??-??-??.json")]:
+        for i in d.get("sections", {}).get("endonezya", []):
+            if "(çeviri)" in i.get("source", "") and i["url"] in cache and "keep" not in cache[i["url"]] \
+                    and all(q["link"] != i["url"] for q in todo):
+                todo.append({"link": i["url"], "title": i["title"], "summary": i.get("summary", ""), "region": "endonezya", "again": True})
     done = 0
-    for i in range(0, len(todo), 40):
-        part = todo[i:i + 40]
-        items = [{"n": n, "title": q["title"], "summary": q.get("summary", "")} for n, q in enumerate(part)]
-        res = ask("Aşağıdaki İngilizce haber başlıklarını ve kısa özetlerini doğal, sade Türkçeye çevir. "
-                  "Başlık en fazla 14 kelime, özet 1-2 kısa cümle (özet boşsa boş bırak). Anlamı koru, tarafsız ol, bilgi ekleme. "
-                  "Sadece şu biçimde JSON dizi döndür: [{\"n\":0,\"title\":\"...\",\"summary\":\"...\"}]\n\n"
-                  + json.dumps(items, ensure_ascii=False), as_json=True, tokens=8000)
-        if not isinstance(res, list):
-            continue
-        for r in res:
-            try:
-                q = part[int(r["n"])]
-                if r.get("title"):
-                    cache[q["link"]] = {"title": str(r["title"]).strip(), "summary": str(r.get("summary", "")).strip()}
+    for region_group in (False, True):
+        group = [q for q in todo if (q.get("region") == "endonezya") == region_group]
+        for i in range(0, len(group), 40):
+            part = group[i:i + 40]
+            items = [{"n": n, "title": q["title"], "summary": q.get("summary", "")} for n, q in enumerate(part)]
+            fmt = '[{"n":0,"title":"...","summary":"...","bali":false,"keep":true}]' if region_group else '[{"n":0,"title":"...","summary":"..."}]'
+            res = ask("Aşağıdaki haber başlıklarını ve kısa özetlerini doğal, sade Türkçeye çevir (zaten Türkçe olanları aynen bırak). "
+                      "Başlık en fazla 14 kelime, özet 1-2 kısa cümle (özet boşsa boş bırak). Anlamı koru, tarafsız ol, bilgi ekleme. "
+                      + (ID_RULES + " " if region_group else "")
+                      + "Sadece şu biçimde JSON dizi döndür: " + fmt + "\n\n"
+                      + json.dumps(items, ensure_ascii=False), as_json=True, tokens=9000)
+            if not isinstance(res, list):
+                continue
+            for r in res:
+                try:
+                    q = part[int(r["n"])]
+                    if not r.get("title"):
+                        continue
+                    entry = {"title": str(r["title"]).strip(), "summary": str(r.get("summary", "")).strip()}
+                    if q.get("again"):
+                        entry = dict(cache[q["link"]])
+                    if region_group:
+                        entry["keep"] = bool(r.get("keep", True)) or bool(r.get("bali"))
+                        entry["bali"] = bool(r.get("bali"))
+                    cache[q["link"]] = entry
                     done += 1
-            except Exception:
-                pass
-        save(DATA / "tr-cache.json", cache)
+                except Exception:
+                    pass
+            save(DATA / "tr-cache.json", cache)
     return done
 
 # ---------- 2) uzun özetler ----------

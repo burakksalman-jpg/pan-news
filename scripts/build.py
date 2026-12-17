@@ -33,6 +33,9 @@ FEEDS = [
     ("BBC News", "https://feeds.bbci.co.uk/news/world/asia/rss.xml", "en:asya"),
     ("BBC News", "https://feeds.bbci.co.uk/news/world/africa/rss.xml", "en:afrika"),
     ("Antara", "https://en.antaranews.com/rss/news.xml", "en:endonezya"),
+    ("The Jakarta Post", "https://news.google.com/rss/search?q=site:thejakartapost.com+when:2d&hl=en-ID&gl=ID&ceid=ID:en", "en:endonezya"),
+    ("Tempo English", "https://news.google.com/rss/search?q=site:en.tempo.co+when:2d&hl=en-ID&gl=ID&ceid=ID:en", "en:endonezya"),
+    ("The Bali Times", "https://www.thebalitimes.com/feed/", "en:endonezya"),
     ("MercoPress", "https://en.mercopress.com/rss", "en:guney-amerika"),
 ]
 
@@ -63,6 +66,7 @@ CRYPTO = kw(["bitcoin", "kripto", "ethereum", "btc", "blockchain", "binance", "c
 AI = kw(["yapay zeka", "yapay zekâ", "openai", "chatgpt", "gpt", "claude", "anthropic", "gemini", "deepmind", "büyük dil modeli", "copilot", "nvidia", "grok", "mistral", "deepseek"])
 BJK = kw(["beşiktaş", "bjk", "kara kartal", "siyah-beyaz", "dolmabahçe"])
 DROP = kw(["magazin", "ünlü çift", "aşk yaşıyor", "boşan", "burç", "astroloji", "dizi oyuncusu", "sevgili", "estetik"])
+BALI = re.compile(r"(?<![0-9a-zçğıöşüâî])(bali|denpasar|ubud|kuta|canggu|seminyak|sanur|nusa dua|nusa penida|uluwatu|jimbaran|gianyar|tabanan|buleleng|karangasem|klungkung|badung|ngurah rai)(?![0-9a-zçğıöşüâî])")
 LIGHT = re.compile(r"(?<![0-9a-zçğıöşüâî])(tarif(?!e)|yemek tarif|pilav|tatlı tarif|mutfağ|sofra|magazin|ünlü çift|aşk yaşı|sevgili|boşan|evlen|nişanlan|düğün|"
                    r"burç|astroloji|horoskop|rüyada|vizyon|sinemalarda|fragman|dizisi|dizinin|yeni bölüm|reyting|konusu ne|oyuncuları kim|nereden izlen|ne zaman yayın|"
                    r"şarkıcı|albüm|kombin|makyaj|diyet|kilo ver|tüyo|püf noktası|hangi kanalda|saat kaçta|şifreli mi|çekiliş|indirim kodu|"
@@ -213,7 +217,11 @@ def main():
             day = t.date().isoformat()
             if day not in keep:
                 continue
+            bali_flag = False
             title, summary = clean(e.get("title", ""), 200), clean(e.get("summary", "") or e.get("description", ""), 1200)
+            if "news.google.com" in url:
+                title = re.sub(r"\s+-\s+[^-]{2,40}$", "", title)
+                summary = ""
             if summary.lower().startswith(title.lower()[:40]):
                 summary = summary[len(title):].strip(" .-–:") if len(summary) > len(title) + 20 else ""
             if kind.startswith("en:"):
@@ -223,6 +231,9 @@ def main():
                     if link not in queue:
                         queue[link] = {"link": link, "title": title, "summary": summary, "region": region, "day": day}
                     continue
+                if tr.get("keep") is False and not tr.get("bali"):
+                    continue
+                bali_flag = bool(tr.get("bali"))
                 sec, title, summary, src = region, tr["title"], tr.get("summary", ""), f"{name} (çeviri)"
                 if is_light(title, link):
                     continue
@@ -243,6 +254,8 @@ def main():
                   "source": src, "url": link, "time": t.strftime("%H:%M"), "ts": int(t.timestamp())}
             if pic:
                 it["img"] = pic
+            if sec == "endonezya" and (BALI.search(" " + low(title + " " + summary) + " ") or (kind.startswith("en:") and bali_flag)):
+                it["bali"] = True
             items.append(it)
 
     w = weather()
@@ -254,7 +267,20 @@ def main():
         d = days[day]
         for sec in list(d["sections"]):
             d["sections"][sec] = [i for i in d["sections"][sec] if not is_light(i["title"], i["url"])]
+        ids = []
+        for i in d["sections"].get("endonezya", []):
+            c = tr_cache.get(i["url"], {})
+            if c.get("keep") is False and not c.get("bali"):
+                continue
+            if c.get("bali") or BALI.search(" " + low(i["title"] + " " + i.get("summary", "")) + " "):
+                i["bali"] = True
+            ids.append(i)
+        if "endonezya" in d["sections"]:
+            d["sections"]["endonezya"] = ids
         for sec, items in d["sections"].items():
+            if sec == "endonezya":
+                items.sort(key=lambda i: (bool(i.get("bali")), i["ts"]), reverse=True)
+                continue  # Endonezya'da sayı sınırı yok
             items.sort(key=lambda i: i["ts"], reverse=True)
             d["sections"][sec] = items[:CAP]
         for items in d["sections"].values():
