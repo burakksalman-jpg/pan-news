@@ -69,6 +69,9 @@ def ask(title, text):
                 msg = e.read()[:200].decode("utf-8", "replace")
                 NOTE.append(f"{ep} {mm} HTTP {e.code}: {msg}")
                 if e.code == 429: raise Limit()
+            except urllib.error.URLError as e:
+                NOTE.append(f"{ep} {mm} bağlantı: {e.reason}")
+                break
     return None
 
 def main():
