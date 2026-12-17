@@ -40,5 +40,14 @@ jobs:
           rm -f data/.gemini-stop
           git config user.name "pan-news-bot"
           git config user.email "pan-news-bot@users.noreply.github.com"
-          git add -A data days.json
-          git diff --cached --quiet || (git commit -m "Sabah özetleri (Gemini)" && git pull --rebase && git push)
+          mkdir -p /tmp/keep && cp data/tr-cache.json data/detail-cache.json data/highlights-*.json /tmp/keep/ 2>/dev/null || true
+          for i in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            cp /tmp/keep/* data/ 2>/dev/null || true
+            python scripts/build.py
+            git add -A data days.json
+            git diff --cached --quiet && exit 0
+            git commit -q -m "Sabah özetleri (Gemini)" && git push -q && exit 0
+            sleep 15
+          done
+          exit 1

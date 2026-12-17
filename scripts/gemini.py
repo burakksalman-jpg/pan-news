@@ -69,14 +69,24 @@ def ask(prompt, as_json=False, tokens=900):
             "generationConfig": {"temperature": 0.2, "maxOutputTokens": tokens}}
     if as_json:
         body["generationConfig"]["responseMimeType"] = "application/json"
-    time.sleep(GAP)
-    try:
-        out = http(f"{API}/models/{MODEL}:generateContent", body)
-    except urllib.error.HTTPError as e:
-        msg = e.read()[:300].decode("utf-8", "replace")
-        if e.code in (429, 401, 403):
-            raise Stop(f"Gemini HTTP {e.code}: {msg[:160]}")
-        print(f"Gemini HTTP {e.code}: {msg[:160]}")
+    out = None
+    for attempt in range(4):  # yoğunlukta (503) ya da dakikalık sınırda (429) bekleyip yeniden dene
+        time.sleep(GAP if attempt == 0 else 30 * attempt)
+        try:
+            out = http(f"{API}/models/{MODEL}:generateContent", body)
+            break
+        except urllib.error.HTTPError as e:
+            msg = e.read()[:300].decode("utf-8", "replace")
+            print(f"Gemini HTTP {e.code} (deneme {attempt + 1}): {msg[:120]}")
+            if e.code in (401, 403) or (e.code == 429 and ("per day" in msg.lower() or "perday" in msg.lower().replace(" ", ""))):
+                raise Stop(f"Gemini HTTP {e.code}: {msg[:160]}")
+            if e.code not in (429, 500, 502, 503, 504):
+                return None
+            if e.code == 429 and attempt >= 1:
+                raise Stop("Ücretsiz sınır doldu.")
+        except Exception as e:
+            print("Gemini bağlantı:", str(e)[:100])
+    if out is None:
         return None
     USED += 1
     try:
