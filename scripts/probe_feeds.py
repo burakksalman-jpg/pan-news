@@ -12,19 +12,17 @@ C = ["https://news.google.com/rss/search?q=site:thejakartapost.com+when:2d&hl=en
 now = time.time()
 for u in C:
     for ua in (UA, BR):
+        tag = "bot" if ua == UA else "tar"
         try:
             with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": ua}), timeout=25) as r:
                 raw = r.read(); code = r.status
         except Exception as e:
-            last = max((time.mktime(e.published_parsed) for e in es if e.get("published_parsed")), default=0)
-        print(f"son: {time.strftime('%Y-%m-%d', time.gmtime(last)) if last else '-'}", end=" ")
-        if "google" in u and es: print("ÖRN:", es[0].title[:70], es[0].get("source", {}).get("title"), es[0].link[:60], end=" ")
-        print(f"{u[:55]:55} ua={'bot' if ua==UA else 'tar'} HATA {str(e)[:60]}"); continue
-        f = feedparser.parse(raw); es = f.entries
-        recent = sum(1 for e in es if e.get("published_parsed") and now - time.mktime(e.published_parsed) < 3*86400)
-        img = sum(1 for e in es if e.get("media_content") or e.get("media_thumbnail") or "<img" in (e.get("summary","")+str(e.get("content",""))) or any(l.get("rel")=="enclosure" for l in e.get("links",[])))
-        last = max((time.mktime(e.published_parsed) for e in es if e.get("published_parsed")), default=0)
-        print(f"son: {time.strftime('%Y-%m-%d', time.gmtime(last)) if last else '-'}", end=" ")
-        if "google" in u and es: print("ÖRN:", es[0].title[:70], es[0].get("source", {}).get("title"), es[0].link[:60], end=" ")
-        print(f"{u[:55]:55} ua={'bot' if ua==UA else 'tar'} {code} {len(es):3} haber, son3gün {recent:3}, foto {img:3} | {es[0].title[:50] if es else raw[:60]!r}")
+            print(f"ua={tag} HATA {str(e)[:50]} | {u[:70]}"); continue
+        es = feedparser.parse(raw).entries
+        ts = [time.mktime(e.published_parsed) for e in es if e.get("published_parsed")]
+        recent = sum(1 for t in ts if now - t < 3*86400)
+        last = time.strftime('%Y-%m-%d', time.gmtime(max(ts))) if ts else "-"
+        img = sum(1 for e in es if e.get("media_content") or e.get("media_thumbnail") or "<img" in (e.get("summary","")+str(e.get("content",""))))
+        ex = (es[0].title[:60] + " / " + str(es[0].get("source", {}).get("title", ""))) if es else repr(raw[:50])
+        print(f"ua={tag} {code} {len(es):3} haber, son3gün {recent:3}, son {last}, foto {img:3} | {u[:60]} | {ex}")
         if es: break
