@@ -30,6 +30,7 @@ jobs:
       - name: Özetle (GitHub Models, ücretsiz)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PER_RUN: "0"
         run: python scripts/summarize.py
         continue-on-error: true
       - run: python scripts/build.py
