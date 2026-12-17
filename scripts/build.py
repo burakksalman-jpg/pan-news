@@ -219,6 +219,8 @@ def main():
                 continue
             bali_flag = False
             title, summary = clean(e.get("title", ""), 200), clean(e.get("summary", "") or e.get("description", ""), 1200)
+            if re.search(r"(latest news (about|on)|news and updates|^news about )", title, re.I):
+                continue
             if "news.google.com" in url:
                 title = re.sub(r"\s+-\s+[^-]{2,40}$", "", title)
                 summary = ""

@@ -137,33 +137,20 @@ def article(url):
     return "\n".join(out)[:7000]
 
 # ---------- 1) çeviri ----------
-ID_RULES = ("Ek olarak her haber için iki alan ver: \"bali\": haber Bali adasıyla ilgiliyse true. "
-            "\"keep\": Endonezya okuru için yayımlanmaya değerse true. Şunlar false olsun: Endonezya ile ilgisi olmayan haberler; küçük kasaba, köy ya da ilçe "
-            "düzeyindeki yerel haberler; 'bakanlık/kurum şunu açıkladı, şunu planlıyor' türü sıradan resmi duyurular; önemsiz idari haberler, protokol ziyaretleri, "
-            "toplantı ve imza törenleri. Şunlar true olsun: ülke çapında önemli siyaset, ekonomi, toplum, hukuk, afet ve büyük olaylar; ayrıca ilgi çekici kültür, "
-            "yaşam, turizm, eğlence, sanat, festival ve etkinlik haberleri. Bali haberleri her zaman true.")
-
 def translate():
     queue = load(DATA / "en-queue.json", [])
     cache = load(DATA / "tr-cache.json", {})
     todo = [q for q in queue if q["link"] not in cache]
-    # Endonezya'da daha önce çevrilmiş ama elenip elenmeyeceğine bakılmamış haberleri de değerlendir
-    day = load(DATA / f"{TODAY}.json", {})
-    for d in [day] + [load(f, {}) for f in DATA.glob("20??-??-??.json")]:
-        for i in d.get("sections", {}).get("endonezya", []):
-            if "(çeviri)" in i.get("source", "") and i["url"] in cache and "keep" not in cache[i["url"]] \
-                    and all(q["link"] != i["url"] for q in todo):
-                todo.append({"link": i["url"], "title": i["title"], "summary": i.get("summary", ""), "region": "endonezya", "again": True})
     done = 0
     for region_group in (False, True):
         group = [q for q in todo if (q.get("region") == "endonezya") == region_group]
         for i in range(0, len(group), 40):
             part = group[i:i + 40]
             items = [{"n": n, "title": q["title"], "summary": q.get("summary", "")} for n, q in enumerate(part)]
-            fmt = '[{"n":0,"title":"...","summary":"...","bali":false,"keep":true}]' if region_group else '[{"n":0,"title":"...","summary":"..."}]'
+            fmt = '[{"n":0,"title":"...","summary":"..."}]'
             res = ask("Aşağıdaki haber başlıklarını ve kısa özetlerini doğal, sade Türkçeye çevir (zaten Türkçe olanları aynen bırak). "
                       "Başlık en fazla 14 kelime, özet 1-2 kısa cümle (özet boşsa boş bırak). Anlamı koru, tarafsız ol, bilgi ekleme. "
-                      + (ID_RULES + " " if region_group else "")
+                      + "Marka, mekân, kişi ve yer adlarını çevirme. "
                       + "Sadece şu biçimde JSON dizi döndür: " + fmt + "\n\n"
                       + json.dumps(items, ensure_ascii=False), as_json=True, tokens=9000)
             if not isinstance(res, list):
@@ -174,17 +161,46 @@ def translate():
                     if not r.get("title"):
                         continue
                     entry = {"title": str(r["title"]).strip(), "summary": str(r.get("summary", "")).strip()}
-                    if q.get("again"):
-                        entry = dict(cache[q["link"]])
                     if region_group:
-                        entry["keep"] = bool(r.get("keep", True)) or bool(r.get("bali"))
-                        entry["bali"] = bool(r.get("bali"))
+                        entry["id"] = True
+                        entry.pop("judged", None)
                     cache[q["link"]] = entry
                     done += 1
                 except Exception:
                     pass
             save(DATA / "tr-cache.json", cache)
+    judge(cache)
     return done
+
+JUDGE = ("Aşağıda Endonezya ile ilgili haber başlıkları var. Bir Türk okur için Endonezya bölümünü hazırlıyorsun. Görevin ELENECEK haberleri bulmak; "
+         "titiz ol, şüphede kalırsan ele. Şunları ELE: "
+         "(1) küçük kasaba, köy, ilçe ya da tek bir ildeki yerel haberler (Bali hariç); "
+         "(2) 'bakanlık/bakan/hükümet/kurum şunu açıkladı, hedefliyor, teşvik ediyor, destekliyor, planlıyor' türü sıradan resmi açıklama ve niyet haberleri; "
+         "(3) toplantı, ziyaret, imza töreni, atama, protokol ve önemsiz idari haberler; "
+         "(4) şirket tanıtımı ve reklam gibi duran haberler; "
+         "(5) 'X hakkında son haberler' gibi konu sayfaları; "
+         "(6) Endonezya ile ilgisi olmayan haberler. "
+         "TUT: ülke çapında önemli siyaset, ekonomi, toplum, hukuk, afet, büyük olaylar ve tartışmalar; ilgi çekici kültür, yaşam, turizm, eğlence, sanat, festival ve etkinlik haberleri. "
+         "Bali adasıyla ilgili her haberi TUT ve Bali olarak işaretle. "
+         "Sadece JSON döndür: {\"drop\": [elenecek numaralar], \"bali\": [Bali ile ilgili numaralar]}")
+
+def judge(cache):
+    urls = {i["url"] for f in DATA.glob("20??-??-??.json") for i in load(f, {}).get("sections", {}).get("endonezya", [])}
+    keys = [k for k, v in cache.items() if (v.get("id") or "keep" in v or k in urls) and not v.get("judged")]
+    for i in range(0, len(keys), 60):
+        part = keys[i:i + 60]
+        res = ask(JUDGE + "\n\n" + "\n".join(f"{n}: {cache[k]['title']}" for n, k in enumerate(part)), as_json=True, tokens=800)
+        if not isinstance(res, dict):
+            continue
+        drop = {int(x) for x in res.get("drop", []) if str(x).isdigit()}
+        bali = {int(x) for x in res.get("bali", []) if str(x).isdigit()}
+        for n, k in enumerate(part):
+            v = cache[k]
+            v["bali"] = n in bali
+            v["keep"] = v["bali"] or n not in drop
+            v["judged"] = True
+        print(f"Endonezya eleme: {len(part)} haberden {sum(1 for n in range(len(part)) if n in drop and n not in bali)} elendi")
+        save(DATA / "tr-cache.json", cache)
 
 # ---------- 2) uzun özetler ----------
 def day_items():
