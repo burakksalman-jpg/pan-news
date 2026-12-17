@@ -1,14 +1,21 @@
-name: Sabah özetleri (Gemini, ücretsiz)
+name: Özetler (Gemini, ücretsiz)
 
+# Türkiye saatiyle 09:00, 13:00, 18:00 ve 23:30'da hazır olsun diye biraz önce başlar.
+# GitHub bazen birkaç dakika geç başlatabilir.
 on:
   schedule:
-    - cron: "41 5 * * *"   # 08:41 Türkiye saati; GitHub sıradan dolayı birkaç dakika geç başlatabilir
+    - cron: "41 5 * * *"    # 08:41 → sabah (gece olanların özeti)
+    - cron: "41 9 * * *"    # 12:41
+    - cron: "41 14 * * *"   # 17:41
+    - cron: "6 20 * * *"    # 23:06 → akşam (günün tamamının özeti)
   workflow_dispatch:
     inputs:
-      sadece_ceviri:
-        description: "Sadece çeviri yap (uzun özet ve öne çıkanlar atlanır)"
-        type: boolean
-        default: false
+      mode:
+        description: "sabah / ara / aksam"
+        default: "ara"
+      max_sum:
+        description: "Bu çalışmada en fazla kaç özet yazılsın"
+        default: "60"
 
 permissions:
   contents: write
@@ -20,40 +27,40 @@ concurrency:
 jobs:
   gemini:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install feedparser==6.0.11
+      - run: pip install feedparser==6.0.11 googlenewsdecoder
       - run: python scripts/build.py
-      - name: Çeviri (Gemini)
+      - name: Puan, özet ve Günün Özeti (Gemini)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python scripts/gemini.py translate
+          MAX_SUM: ${{ inputs.max_sum || '60' }}
+        run: |
+          MODE="${{ inputs.mode }}"
+          case "${{ github.event.schedule }}" in
+            "41 5 * * *") MODE=sabah;;
+            "6 20 * * *") MODE=aksam;;
+            "41 9 * * *"|"41 14 * * *") MODE=ara;;
+          esac
+          python scripts/gemini.py "${MODE:-ara}"
         continue-on-error: true
-      - run: python scripts/build.py
-      - name: Uzun özetler ve öne çıkanlar (Gemini)
-        if: ${{ !inputs.sadece_ceviri }}
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python scripts/gemini.py rest
-        continue-on-error: true
-      - run: python scripts/build.py
       - name: Kaydet
         run: |
-          rm -f data/.gemini-stop
           git config user.name "pan-news-bot"
           git config user.email "pan-news-bot@users.noreply.github.com"
-          mkdir -p /tmp/keep && cp data/tr-cache.json data/detail-cache.json data/highlights-*.json /tmp/keep/ 2>/dev/null || true
+          mkdir -p /tmp/keep
+          cp data/pool.json data/score-cache.json data/detail-cache.json data/detail-fail.json data/gemini-usage.json data/digest-*.json data/highlights-*.json /tmp/keep/ 2>/dev/null || true
           for i in 1 2 3; do
             git fetch -q origin main && git reset -q --hard origin/main
             cp /tmp/keep/* data/ 2>/dev/null || true
             python scripts/build.py
             git add -A data days.json
             git diff --cached --quiet && exit 0
-            git commit -q -m "Sabah özetleri (Gemini)" && git push -q && exit 0
+            git commit -q -m "Özetler (Gemini)" && git push -q && exit 0
             sleep 15
           done
           exit 1

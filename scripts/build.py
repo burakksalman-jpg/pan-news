@@ -191,13 +191,17 @@ def weather():
         return None
 
 def main():
-    days = {}
-    for f in DATA.glob("20??-??-??.json"):
-        days[f.stem] = load(f, {})
+    from common import wanted, detail_of
     keep = {(NOW.date() - dt.timedelta(days=i)).isoformat() for i in range(KEEP_DAYS)}
-    tr_cache = load(DATA / "tr-cache.json", {})
+    pool = load(DATA / "pool.json", None)
+    if pool is None:  # ilk kez: mevcut günlerdeki haberleri havuza al
+        pool = {}
+        for f in DATA.glob("20??-??-??.json"):
+            for sec, its in load(f, {}).get("sections", {}).items():
+                for i in its:
+                    pool[i["url"]] = {**{k: v for k, v in i.items() if k not in ("detail",)}, "sec": sec, "day": f.stem, "lang": "tr"}
+    scores = load(DATA / "score-cache.json", {})
     details = load(DATA / "detail-cache.json", {})
-    queue = {q["link"]: q for q in load(DATA / "en-queue.json", [])}
     status = {}
 
     for name, url, kind in FEEDS:
@@ -217,78 +221,69 @@ def main():
             day = t.date().isoformat()
             if day not in keep:
                 continue
-            bali_flag = False
             title, summary = clean(e.get("title", ""), 200), clean(e.get("summary", "") or e.get("description", ""), 1200)
-            if re.search(r"(latest news (about|on)|news and updates|^news about )", title, re.I):
+            if re.search(r"(latest news (about|on)|news and updates|^news about |berita terbaru)", title, re.I):
                 continue
             if "news.google.com" in url:
                 title = re.sub(r"\s+-\s+[^-]{2,40}$", "", title)
                 summary = ""
             if summary.lower().startswith(title.lower()[:40]):
                 summary = summary[len(title):].strip(" .-–:") if len(summary) > len(title) + 20 else ""
+            if link in pool:
+                pic = image(e)
+                if pic and not pool[link].get("img"):
+                    pool[link]["img"] = pic
+                continue
             if kind.startswith("en:"):
-                region = kind[3:]
-                tr = tr_cache.get(link)
-                if not tr:
-                    if link not in queue:
-                        queue[link] = {"link": link, "title": title, "summary": summary, "region": region, "day": day}
-                    continue
-                if tr.get("keep") is False and not tr.get("bali"):
-                    continue
-                bali_flag = bool(tr.get("bali"))
-                sec, title, summary, src = region, tr["title"], tr.get("summary", ""), f"{name} (çeviri)"
+                sec, src, lang = kind[3:], f"{name} (çeviri)", "en"
                 if is_light(title, link):
                     continue
             else:
-                sec, src = classify(kind, title, summary, link), name
+                sec, src, lang = classify(kind, title, summary, link), name, "tr"
             if not sec:
                 continue
-            d = days.setdefault(day, {"date": day, "sections": {}})
-            items = d["sections"].setdefault(sec, [])
             key = norm(title)
-            pic = image(e)
-            same = next((i for i in items if i["url"] == link or norm(i["title"]) == key), None)
-            if same:
-                if pic and not same.get("img"):
-                    same["img"] = pic
+            if any(v.get("day") == day and norm(v["title"]) == key for v in pool.values()):
                 continue
-            it = {"id": hashlib.md5(link.encode()).hexdigest()[:10], "title": title, "summary": summary,
-                  "source": src, "url": link, "time": t.strftime("%H:%M"), "ts": int(t.timestamp())}
+            it = {"id": hashlib.md5(link.encode()).hexdigest()[:10], "title": title, "summary": summary, "source": src,
+                  "url": link, "time": t.strftime("%H:%M"), "ts": int(t.timestamp()), "sec": sec, "day": day, "lang": lang}
+            pic = image(e)
             if pic:
                 it["img"] = pic
-            if sec == "endonezya" and (BALI.search(" " + low(title + " " + summary) + " ") or (kind.startswith("en:") and bali_flag)):
+            if sec == "endonezya" and BALI.search(" " + low(title + " " + summary) + " "):
                 it["bali"] = True
-            items.append(it)
+            pool[link] = it
+
+    pool = {k: v for k, v in pool.items() if v.get("day") in keep and not is_light(v["title"], v["url"])}
+
+    # Gösterilecekler: Gemini'nin önemli bulduğu, tekrar olmayan ve tam özeti yazılmış haberler
+    days = {d: {"date": d, "sections": {}} for d in keep}
+    for k, v in pool.items():
+        s = scores.get(k)
+        dd = detail_of(details.get(k))
+        if not wanted(v["sec"], s) or not dd.get("text"):
+            continue
+        it = {x: v[x] for x in ("id", "source", "time", "ts") if x in v}
+        it["title"] = dd.get("title") or v["title"]
+        it["url"] = v.get("real") or v["url"]
+        it["detail"] = dd["text"]
+        it["p"] = s.get("p", 0)
+        if v.get("img"):
+            it["img"] = v["img"]
+        if v.get("bali") or s.get("bali"):
+            it["bali"] = True
+        days[v["day"]]["sections"].setdefault(v["sec"], []).append(it)
 
     w = weather()
-    for day in list(days):
-        if day not in keep:
-            (DATA / f"{day}.json").unlink(missing_ok=True)
-            del days[day]
-            continue
-        d = days[day]
-        for sec in list(d["sections"]):
-            d["sections"][sec] = [i for i in d["sections"][sec] if not is_light(i["title"], i["url"])]
-        ids = []
-        for i in d["sections"].get("endonezya", []):
-            c = tr_cache.get(i["url"], {})
-            if c.get("keep") is False and not c.get("bali"):
-                continue
-            if c.get("bali") or BALI.search(" " + low(i["title"] + " " + i.get("summary", "")) + " "):
-                i["bali"] = True
-            ids.append(i)
-        if "endonezya" in d["sections"]:
-            d["sections"]["endonezya"] = ids
+    for f in DATA.glob("20??-??-??.json"):
+        if f.stem not in keep:
+            f.unlink()
+    for day, d in days.items():
         for sec, items in d["sections"].items():
             if sec == "endonezya":
-                items.sort(key=lambda i: (bool(i.get("bali")), i["ts"]), reverse=True)
-                continue  # Endonezya'da sayı sınırı yok
-            items.sort(key=lambda i: i["ts"], reverse=True)
-            d["sections"][sec] = items[:CAP]
-        for items in d["sections"].values():
-            for i in items:
-                if i["url"] in details:
-                    i["detail"] = details[i["url"]]
+                items.sort(key=lambda i: (bool(i.get("bali")), i["ts"]), reverse=True)  # Bali en üstte, sınır yok
+            else:
+                items.sort(key=lambda i: i["ts"], reverse=True)
         d["updated"] = NOW.strftime("%H:%M")
         if day == NOW.date().isoformat() and w:
             d["weather"] = w
@@ -298,22 +293,20 @@ def main():
         hl = load(DATA / f"highlights-{day}.json", None)
         if hl:
             d["highlights"] = hl.get("items", [])
-            if hl.get("markets"):
-                d["markets"] = hl["markets"]
         save(DATA / f"{day}.json", d)
     for pre in ("highlights-", "digest-"):
         for f in DATA.glob(pre + "*.json"):
             if f.stem.replace(pre, "") not in keep:
                 f.unlink()
 
-    save(DATA / "en-queue.json", [q for q in queue.values() if q["link"] not in tr_cache and q.get("day") in keep])
-    live_urls = {i["url"] for d in days.values() for s in d["sections"].values() for i in s}
-    oldest = min(keep)
-    save(DATA / "tr-cache.json", {k: v for k, v in tr_cache.items()
-                                  if k in live_urls or k in queue or (v.get("keep") is False and v.get("d", "") >= oldest)})
-    live = {i["url"] for d in days.values() for sec in d["sections"].values() for i in sec}
-    save(DATA / "detail-cache.json", {k: v for k, v in details.items() if k in live})
-    save(ROOT / "days.json", {"days": sorted(days), "updated": NOW.isoformat(timespec="minutes")})
+    save(DATA / "pool.json", pool)
+    save(DATA / "score-cache.json", {k: v for k, v in scores.items() if k in pool})
+    save(DATA / "detail-cache.json", {k: v for k, v in details.items() if k in pool})
+    fails = load(DATA / "detail-fail.json", {})
+    save(DATA / "detail-fail.json", {k: v for k, v in fails.items() if k in pool})
+    for old in ("en-queue.json", "tr-cache.json"):
+        (DATA / old).unlink(missing_ok=True)
+    save(ROOT / "days.json", {"days": sorted(d for d in days if days[d]["sections"] or d == NOW.date().isoformat()), "updated": NOW.isoformat(timespec="minutes")})
     save(DATA / "status.json", {"at": NOW.isoformat(timespec="minutes"), "feeds": status})
 
 if __name__ == "__main__":
