@@ -79,6 +79,7 @@ header{background:var(--or);color:var(--beige);padding:calc(env(safe-area-inset-
 .item p{margin:0 0 12px}
 .dg{margin-top:14px;min-height:96px;width:100%}
 .dgl ul{margin:0;padding-left:18px}.dgl li{margin:0 0 8px;line-height:1.45}
+.more{margin-top:6px}.more summary{cursor:pointer;font-weight:700;padding:14px 4px;color:var(--soft);list-style:none}.more summary::before{content:'▸ '}.more[open] summary::before{content:'▾ '}.more .item{margin-bottom:12px}
 .item .by{font-size:12px;color:var(--soft);margin-top:-4px}
 .src{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:14px;font-weight:600;color:var(--c);border:1.5px solid var(--c);border-radius:999px;padding:8px 14px;min-height:40px}
 .src small{font-weight:500;color:var(--soft)}
@@ -107,7 +108,8 @@ const todayIso=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMo
 let DAYS=[],D=null,cur=null;
 const items=id=>(D&&D.sections&&D.sections[id])||[];
 const count=t=>t.kids?t.kids.reduce((n,[id])=>n+items(id).length,0):items(t.id).length;
-const first=t=>{if(!t.kids)return items(t.id)[0];let b=null;t.kids.forEach(([id])=>{const x=items(id)[0];if(x&&(!b||x.ts>b.ts))b=x});return b};
+const top=id=>items(id).find(a=>a.detail)||items(id)[0];
+const first=t=>{if(!t.kids)return top(t.id);let b=null;t.kids.forEach(([id])=>{const x=top(id);if(x&&(!b||(x.detail&&!b.detail)||(!!x.detail===!!b.detail&&x.ts>b.ts)))b=x});return b};
 const load=async iso=>{if(window.PAN_DATA)return window.PAN_DATA.days[iso];const r=await fetch('data/'+iso+'.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r.json()};
 const drawDays=()=>{$('days').innerHTML=DAYS.map(iso=>`<button data-d="${esc(iso)}" aria-pressed="${iso===cur}">${iso===todayIso()?'Bugün · ':''}${esc(dayName(iso,true))}</button>`).join('')};
 const tile=(id,title,c,n,f,group,wide)=>`<button class="tile${wide?' wide':''}" data-s="${esc(id)}" style="--c:${c}">${group?`<span class="g">${esc(group)}</span>`:''}<h3>${esc(title)}</h3><span class="n">${n}</span><p>${f?esc(f.title):'Henüz haber yok'}</p></button>`;
@@ -119,17 +121,21 @@ const drawHome=()=>{
   if(D.markets?.length)h+=`<div class="mk">${D.markets.map(k=>{const c=String(k.change||'');const cl=/^[-−]/.test(c)?'dn':c?'up':'';return `<div><small>${esc(k.label)}</small><strong>${esc(k.value)}</strong>${c?`<em class="${cl}">${esc(c)}</em>`:''}</div>`}).join('')}</div>`;
   h+=T.length?`<div class="grid">${T.map((t,i)=>tile(t.id,t.title,t.c,count(t),first(t),t.kids?t.kids.length+' başlık':'',false)).join('')}</div>`:`<div class="empty">${D.status==='error'?'Bu günün haberleri yüklenemedi.':'Haberler hazırlanıyor. Biraz sonra tekrar bak.'}</div>`;
   $('home').innerHTML=h;
-  $('foot').textContent=D.updated?`Son güncelleme ${D.updated} · Haberler saat başı yenilenir. Özetler kaynakların kendi özetleridir.`:'';
+  $('foot').textContent=D.updated?`Son güncelleme ${D.updated} · Haberler saat başı yenilenir. Tam özetler Claude tarafından yazılır.`:'';
 };
 const head=(c,title,group,back)=>`<div class="sb" style="--c:${c}"><div class="w"><button class="back" data-back="${esc(back)}">‹ ${back?'Geri':'Başlıklar'}</button><p class="g">${group?esc(group):'&nbsp;'}</p><h2>${esc(title)}</h2></div></div>`;
 const openGroup=t=>{
   const K=t.kids.filter(([id])=>items(id).length);
-  $('sec').innerHTML=head(t.c,t.title,'',"")+`<div class="w"><div class="grid">${K.length?K.map(([id,title,c],i)=>tile(id,title,c,items(id).length,items(id)[0],'',false)).join(''):'<div class="empty">Bu gün için haber yok.</div>'}</div></div>`;
+  $('sec').innerHTML=head(t.c,t.title,'',"")+`<div class="w"><div class="grid">${K.length?K.map(([id,title,c],i)=>tile(id,title,c,items(id).length,top(id),'',false)).join(''):'<div class="empty">Bu gün için haber yok.</div>'}</div></div>`;
   view();
 };
+const card=a=>`<article class="item"><h4>${esc(a.title)}</h4>${a.detail?a.detail.split(/\n+/).filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')+`<p class="by">Özet: Claude</p>`:a.summary?`<p>${esc(a.summary)}</p>`:''}${safe(a.url)?`<a class="src" href="${safe(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.source)} ›${a.time?` <small>${esc(a.time)}</small>`:''}</a>`:`<span class="src">${esc(a.source)}</span>`}</article>`;
 const openLeaf=L=>{
-  const A=items(L.id);
-  $('sec').innerHTML=head(L.c,L.title,L.parent?L.parent.title:'',L.parent?L.parent.id:'')+`<div class="list" style="--c:${L.c}">${A.length?A.map(a=>`<article class="item"><h4>${esc(a.title)}</h4>${a.detail?a.detail.split(/\n+/).filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')+`<p class="by">Özet: Claude</p>`:a.summary?`<p>${esc(a.summary)}</p>`:''}${safe(a.url)?`<a class="src" href="${safe(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.source)} ›${a.time?` <small>${esc(a.time)}</small>`:''}</a>`:`<span class="src">${esc(a.source)}</span>`}</article>`).join(''):'<div class="empty">Bu gün için haber yok.</div>'}</div>`;
+  const A=items(L.id),full=A.filter(a=>a.detail),rest=A.filter(a=>!a.detail);
+  let h=full.map(card).join('');
+  if(!full.length&&rest.length)h+='<div class="empty">Bu başlıkta henüz tam özet yok. Özetler sabah, öğlen ve akşam ekleniyor.</div>';
+  if(rest.length)h+=`<details class="more"><summary>Diğer başlıklar (${rest.length}) · kısa</summary>${rest.map(card).join('')}</details>`;
+  $('sec').innerHTML=head(L.c,L.title,L.parent?L.parent.title:'',L.parent?L.parent.id:'')+`<div class="list" style="--c:${L.c}">${h||'<div class="empty">Bu gün için haber yok.</div>'}</div>`;
   view();
 };
 const view=()=>{$('home').hidden=true;document.querySelector('header').hidden=true;$('sec').hidden=false;scrollTo(0,0)};
