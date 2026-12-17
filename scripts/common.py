@@ -6,8 +6,16 @@ DATA = ROOT / "data"
 TZ = dt.timezone(dt.timedelta(hours=3))  # Türkiye
 
 # Bir haberin bölümde gösterilmesi için gereken en düşük önem puanı (1-10)
-MIN_SCORE = {"endonezya": 5, "besiktas": 4}
+MIN_SCORE = {"besiktas": 5}
 DEFAULT_MIN = 7
+
+SECTIONS = ["tr-gundem", "tr-siyaset", "tr-ekonomi", "tr-kultur", "kuzey-amerika", "guney-amerika", "avrupa", "ortadogu", "asya",
+            "afrika", "endonezya", "ekonomi", "besiktas", "spor", "teknoloji", "yz", "kripto"]
+
+def sec_of(v, s):
+    """Haberin bölümü: Gemini içeriğe bakıp seçtiyse o, yoksa kaynağa göre olan."""
+    x = (s or {}).get("s")
+    return x if x in SECTIONS else v["sec"]
 
 def wanted(sec, s):
     """Gemini'nin puanına göre haber bölümde gösterilsin mi?"""

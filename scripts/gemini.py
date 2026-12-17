@@ -6,7 +6,7 @@ Günde 4 kez (09:00, 13:00, 18:00, 23:30):
 Ücretsiz sınır dolarsa ya da bir hata olursa durur; site o ana kadar hazır olanlarla çalışır."""
 import json, os, re, html, sys, time, urllib.request, urllib.error, urllib.parse, datetime as dt
 from html.parser import HTMLParser
-from common import DATA, TZ, wanted, load, save, detail_of
+from common import DATA, TZ, wanted, load, save, detail_of, sec_of, SECTIONS
 
 NOW = dt.datetime.now(TZ)
 TODAY = NOW.date().isoformat()
@@ -93,28 +93,34 @@ def ask(prompt, tokens=2000):
         return None
 
 # ---------- 1) önem puanı ve tekrar ----------
+SCORE_V = 2
 SCORE_RULES = (
-    "Türkiye'de yaşayan bir okur için haber sitesi hazırlıyorsun. Her yeni haber (N kodlu) için 1-10 arası önem puanı ver.\n"
-    "9-10: ülkeyi ya da dünyayı derinden etkileyen çok büyük gelişme. 7-8: ülke çapında önemli siyaset, ekonomi, yasa, yargı, afet, büyük kaza, "
-    "önemli dış politika, piyasaları etkileyen karar. 6: okurun bilmek isteyeceği kayda değer haber (önemli kültür-sanat olayı, ilgi çekici bilim-teknoloji gelişmesi dahil). "
-    "1-3: sendika ve dernek açıklamaları, yerel küçük olaylar (tek mahalle/ilçe kazası, sıradan asayiş), sıradan resmi duyurular ve niyet açıklamaları, "
-    "protokol ziyaretleri, magazin, tarif, maç yayın saati ve kanalı, küçük maç skorları, alt lig ve amatör sonuçlar, reklam ve şirket tanıtımı, "
-    "'X hakkında bilinmesi gerekenler' türü içerikler.\n"
-    "Beşiktaş haberleri: kulübü ilgilendiren gerçek gelişmeler (maç sonucu, transfer, sakatlık, teknik ekip, yönetim kararı) en az 5; "
-    "sıradan antrenman haberleri ve yayın saati 2.\n"
-    "Endonezya haberleri: ülke çapında önemli olanlar ve ilgi çekici kültür, yaşam, turizm, eğlence, etkinlik haberleri 5 ve üzeri; "
-    "küçük kasaba ve köy haberleri, 'bakanlık şunu açıkladı' türü sıradan duyurular ve önemsiz idari haberler 1-3. Bali adasıyla ilgili habere b=1 ver.\n"
+    "Türkiye'de yaşayan bir okur için haber sitesi hazırlıyorsun. Ölçün şu: 'Bu haber, Özet Geç gibi günün en önemli haberlerini veren "
+    "bir günlük özette yer alır mı?' Her yeni haber (N kodlu) için 1-10 arası puan ver.\n"
+    "7-10 (gösterilir): günlük özette kesinlikle yer alacak haber: ülkeyi ya da dünyayı etkileyen siyasi gelişme, yasa ve yargı kararı, "
+    "önemli dava ve gözaltı, ekonomi verisi ve faiz/kur/zam kararı, büyük afet ve çok can kaybı olan kaza, savaş ve önemli dış politika, "
+    "büyük şirket ve teknoloji gelişmesi, büyük kulüplerin önemli maç sonuçları ve transferleri.\n"
+    "1-4 (gösterilmez): protokol ziyaretleri, büyükelçi ve heyet kabulleri, nezaket ziyaretleri, hakem atamaları, toplantı ve tören haberleri, "
+    "milletvekili ya da parti yöneticilerinin sıradan açıklamaları ve eleştirileri, sendika ve dernek açıklamaları, sıradan resmi duyurular ve niyet açıklamaları, "
+    "yerel küçük olaylar (tek ilçe kazası, küçük yangın, sıradan asayiş), magazin, tarif, maç yayın saati, küçük maç skorları, antrenman haberleri, "
+    "reklam ve şirket tanıtımı, 'bilinmesi gerekenler' türü içerikler. Emin değilsen 5 ver (gösterilmez).\n"
+    "Beşiktaş: maç sonucu, transfer, sakatlık, teknik direktör ve yönetim kararı gibi gerçek gelişmeler 6 ve üzeri; hakem, yayın, antrenman 1-3.\n"
+    "Endonezya: aynı ölçü geçerli (ülke çapında önemli ya da günlük özete girecek kadar ilgi çekici olanlar 7+). Bali adasıyla ilgili habere b=1 ver.\n"
+    "Bölüm (s): haberin İÇERİĞİNE bakarak (kaynağına göre değil) şu kodlardan birini seç: "
+    "tr-gundem (Türkiye genel), tr-siyaset (Türkiye siyaset ve yargı), tr-ekonomi (Türkiye ekonomisi), tr-kultur (Türkiye kültür-sanat), "
+    "kuzey-amerika, guney-amerika, avrupa (Rusya-Ukrayna dahil), ortadogu (İran dahil), asya (Avustralya dahil), afrika, endonezya (Endonezya ve Bali), "
+    "ekonomi (dünya ekonomisi ve piyasalar), besiktas, spor, teknoloji, yz (yapay zekâ), kripto.\n"
     "Tekrar: yeni haber, listedeki önceki bir haberle (K kodlu ya da kendinden önceki N kodlu) AYNI OLAYI anlatıyorsa dup alanına o kodu yaz; değilse null.\n"
-    "Sadece JSON dizi döndür, her N için bir öğe: [{\"n\":0,\"p\":7,\"dup\":null,\"b\":0}]")
+    "Sadece JSON dizi döndür, her N için bir öğe: [{\"n\":0,\"p\":7,\"s\":\"tr-siyaset\",\"dup\":null,\"b\":0}]")
 
 def score(pool, scores):
     days = {v.get("day") for v in pool.values()}  # havuzda yalnızca son 3 gün var
-    new = [k for k, v in pool.items() if k not in scores]
+    new = [k for k, v in pool.items() if scores.get(k, {}).get("v") != SCORE_V]
     new.sort(key=lambda k: pool[k]["ts"])
     done = 0
     for i in range(0, len(new), SCORE_BATCH):
         part = new[i:i + SCORE_BATCH]
-        kept = [k for k, v in pool.items() if v.get("day") in days and wanted(v["sec"], scores.get(k))]
+        kept = [k for k, v in pool.items() if v.get("day") in days and scores.get(k, {}).get("v") == SCORE_V and wanted(sec_of(v, scores.get(k)), scores.get(k))]
         kept.sort(key=lambda k: -scores[k].get("p", 0))
         kept = kept[:150]
         lines = ["Daha önce seçilmiş haberler:"] + [f"K{j}: {pool[k]['title']}" for j, k in enumerate(kept)]
@@ -144,7 +150,8 @@ def score(pool, scores):
                 p = max(1, min(10, int(r.get("p", 1))))
             except Exception:
                 p = 1
-            scores[k] = {"p": p, "dup": d, "bali": bool(r.get("b")) and pool[k]["sec"] == "endonezya"}
+            s = r.get("s") if r.get("s") in SECTIONS else pool[k]["sec"]
+            scores[k] = {"p": p, "dup": d, "s": s, "bali": bool(r.get("b")) and s == "endonezya", "v": SCORE_V}
             done += 1
         save(DATA / "score-cache.json", scores)
     return done
@@ -206,7 +213,7 @@ def tidy(s):
 
 def summaries(pool, scores, details):
     fails = load(DATA / "detail-fail.json", {})
-    todo = [k for k, v in pool.items() if wanted(v["sec"], scores.get(k)) and not detail_of(details.get(k)).get("text") and fails.get(k, 0) < 2]
+    todo = [k for k, v in pool.items() if wanted(sec_of(v, scores.get(k)), scores.get(k)) and not detail_of(details.get(k)).get("text") and fails.get(k, 0) < 2]
     todo.sort(key=lambda k: (pool[k]["day"] == TODAY, scores[k].get("p", 0), pool[k]["ts"]), reverse=True)
     todo = todo[:MAX_SUM]
     done = 0
@@ -245,9 +252,11 @@ def summaries(pool, scores, details):
                 text = article(u)
             except Exception as e:
                 print("Sayfa açılmadı:", u[:70], str(e)[:40])
-        if len(text) < 400 and len(v.get("summary", "")) >= 250:
-            text = v["summary"]
-        if len(text) < 250:
+        if len(text) < 400 and len(v.get("full", "")) >= 400:
+            text = v["full"]  # sayfa açılmadı: kaynağın akışındaki tam metin
+        if len(text) < 400 and len(v.get("summary", "")) >= 200:
+            text = v["summary"]  # o da yoksa akıştaki kısa metin
+        if len(text) < 200:
             fails[k] = fails.get(k, 0) + 2  # sayfa okunamıyor: bu haber gösterilmeyecek
             continue
         batch.append((k, text))
@@ -279,14 +288,14 @@ def digest(pool, scores, details, mode):
         end = NOW.timestamp() + 60
         label, tm, n = "Gece neler oldu", "09:00", "30-40 (gece az haber varsa daha az)"
     group_of = {s: g for g, secs in DIGEST_GROUPS for s in secs}
-    cand = [k for k, v in pool.items() if start <= v["ts"] < end and wanted(v["sec"], scores.get(k)) and detail_of(details.get(k)).get("text")]
+    cand = [k for k, v in pool.items() if start <= v["ts"] < end and wanted(sec_of(v, scores.get(k)), scores.get(k)) and detail_of(details.get(k)).get("text")]
     cand.sort(key=lambda k: (-scores[k]["p"], -pool[k]["ts"]))
     cand = cand[:90]
     if len(cand) < 5:
         print("Özet için yeterli haber yok."); return False
     lines = []
     for g, _ in DIGEST_GROUPS:
-        ks = [k for k in cand if group_of.get(pool[k]["sec"]) == g]
+        ks = [k for k in cand if group_of.get(sec_of(pool[k], scores.get(k))) == g]
         if ks:
             lines.append(f"## {g}")
             lines += [f"- {detail_of(details[k]).get('title') or pool[k]['title']}: {detail_of(details[k])['text'][:600]}" for k in ks]

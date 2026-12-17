@@ -191,7 +191,7 @@ def weather():
         return None
 
 def main():
-    from common import wanted, detail_of
+    from common import wanted, detail_of, sec_of
     keep = {(NOW.date() - dt.timedelta(days=i)).isoformat() for i in range(KEEP_DAYS)}
     pool = load(DATA / "pool.json", None)
     if pool is None:  # ilk kez: mevcut günlerdeki haberleri havuza al
@@ -229,10 +229,16 @@ def main():
                 summary = ""
             if summary.lower().startswith(title.lower()[:40]):
                 summary = summary[len(title):].strip(" .-–:") if len(summary) > len(title) + 20 else ""
+            body = ""
+            for c in e.get("content", []) or []:
+                body = c.get("value", "") or body
+            body = clean(body, 4500)
             if link in pool:
                 pic = image(e)
                 if pic and not pool[link].get("img"):
                     pool[link]["img"] = pic
+                if len(body) > len(summary) + 200 and not pool[link].get("full"):
+                    pool[link]["full"] = body
                 continue
             if kind.startswith("en:"):
                 sec, src, lang = kind[3:], f"{name} (çeviri)", "en"
@@ -250,6 +256,8 @@ def main():
             pic = image(e)
             if pic:
                 it["img"] = pic
+            if len(body) > len(summary) + 200:
+                it["full"] = body  # akış haberin tamamını veriyorsa, sayfa açılmazsa özet bundan yazılır
             if sec == "endonezya" and BALI.search(" " + low(title + " " + summary) + " "):
                 it["bali"] = True
             pool[link] = it
@@ -261,7 +269,8 @@ def main():
     for k, v in pool.items():
         s = scores.get(k)
         dd = detail_of(details.get(k))
-        if not wanted(v["sec"], s) or not dd.get("text"):
+        sec = sec_of(v, s)
+        if not wanted(sec, s) or not dd.get("text"):
             continue
         it = {x: v[x] for x in ("id", "source", "time", "ts") if x in v}
         it["title"] = dd.get("title") or v["title"]
@@ -270,9 +279,9 @@ def main():
         it["p"] = s.get("p", 0)
         if v.get("img"):
             it["img"] = v["img"]
-        if v.get("bali") or s.get("bali"):
+        if sec == "endonezya" and (v.get("bali") or s.get("bali")):
             it["bali"] = True
-        days[v["day"]]["sections"].setdefault(v["sec"], []).append(it)
+        days[v["day"]]["sections"].setdefault(sec, []).append(it)
 
     w = weather()
     for f in DATA.glob("20??-??-??.json"):
@@ -281,7 +290,7 @@ def main():
     for day, d in days.items():
         for sec, items in d["sections"].items():
             if sec == "endonezya":
-                items.sort(key=lambda i: (bool(i.get("bali")), i["ts"]), reverse=True)  # Bali en üstte, sınır yok
+                items.sort(key=lambda i: (bool(i.get("bali")), i["ts"]), reverse=True)  # Bali en üstte
             else:
                 items.sort(key=lambda i: i["ts"], reverse=True)
         d["updated"] = NOW.strftime("%H:%M")
