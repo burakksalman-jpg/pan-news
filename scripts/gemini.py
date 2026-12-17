@@ -24,6 +24,15 @@ PLAN = [  # (grup adı, bölümler, kaç haber)
     ("Teknoloji", ["yz", "teknoloji"], 2),
 ]
 
+LIGHT = re.compile(r"(?<![0-9a-zçğıöşüâî])(tarif(?!e)|yemek tarif|pilav|tatlı tarif|çorba|mutfağ|sofra|magazin|ünlü çift|aşk yaşı|sevgili|boşan|evlen|nişanlan|düğün|"
+                   r"burç|astroloji|horoskop|rüyada|vizyon|sinemalarda|fragman|dizisi|dizinin|yeni bölüm|reyting|konusu ne|oyuncuları kim|nereden izlen|ne zaman yayın|"
+                   r"şarkıcı|albüm|moda|kombin|güzellik|makyaj|diyet|kilo ver|tüyo|püf noktası|hangi kanalda|saat kaçta|şifreli mi|çekiliş|indirim kodu|"
+                   r"hava durumu|namaz vakti|en iyi yemeğ)")
+
+def light(it):
+    t = (it.get("title", "") + " " + it.get("url", "")).replace("İ", "i").replace("I", "ı").lower()
+    return bool(LIGHT.search(t))
+
 class Stop(Exception):
     """Ücretsiz sınır doldu ya da anahtar çalışmıyor: bugünlük dur."""
 
@@ -162,7 +171,7 @@ def choose(sections, cache):
     """Her gruptan önemli haberleri Gemini'ye seçtirir; olmazsa en yenileri alır."""
     pools, lines = {}, []
     for g, secs, n in PLAN:
-        pool = [i for s in secs for i in sections.get(s, []) if i["url"] not in cache]
+        pool = [i for s in secs for i in sections.get(s, []) if i["url"] not in cache and not light(i)]
         pool.sort(key=lambda i: (0 if i in sections.get("besiktas", []) else 1, -i["ts"]))
         pool = pool[:40]
         pools[g] = pool
@@ -170,7 +179,8 @@ def choose(sections, cache):
         lines += [f"{g[0]}{k}: {i['title']}" for k, i in enumerate(pool)]
     picked = {}
     res = ask("Türkiye'de yaşayan bir okur için bugünün en önemli haberlerini seç. Her gruptan parantezde yazan sayı kadar seç. "
-              "Aynı olayı anlatan haberlerden yalnızca birini seç. Magazin seçme. Spor grubunda Beşiktaş haberi varsa en az birini mutlaka seç. "
+              "Aynı olayı anlatan haberlerden yalnızca birini seç. Önemli haber; siyaset, ekonomi, toplum, hukuk, dünya olayları, büyük kazalar ve afetler, bilim ve teknoloji gelişmeleri, "
+              "spor kulüplerinin önemli gelişmeleridir. Yemek tarifi, magazin, ünlü hayatı, sinema vizyonu, dizi, burç, alışveriş, tüyo, maç saati ve kanal bilgisi gibi hafif haberleri ASLA seçme. Spor grubunda Beşiktaş haberi varsa en az birini mutlaka seç. "
               "Sadece kodları JSON dizi olarak döndür, örnek: [\"T0\",\"D3\"]\n\n" + "\n".join(lines), as_json=True, tokens=400)
     codes = res if isinstance(res, list) else []
     for g, secs, n in PLAN:
@@ -191,7 +201,20 @@ def choose(sections, cache):
 SUM = ("Aşağıda bir haber makalesinin metni var. Bu haberi, okuyan kişi kaynağa hiç gitmeden tüm olayı anlayacak şekilde Türkçe özetle. "
        "Kurallar: 5-8 cümle (yaklaşık 90-150 kelime), 2-3 kısa paragraf, paragraflar arasında boş satır. Kendi cümlelerinle yaz, makaleden cümle kopyalama. "
        "Ne oldu, kim, ne zaman, nerede, önemli rakamlar ve açıklamalar (kimin söylediğini belirt), sonrasında ne olacak (makale söylüyorsa). "
-       "Tarafsız dil, yorum ve tahmin yok, metinde olmayan bilgi ekleme. Haber bir iddiaysa bunu açıkça belirt. Sadece özeti yaz, başlık yazma.")
+       "Tarafsız dil, yorum ve tahmin yok, metinde olmayan bilgi ekleme. Haber bir iddiaysa bunu açıkça belirt. Sadece özeti yaz, başlık yazma. "
+       "Yalnızca haberi anlat: metinde olmayan bir şeyden hiç söz etme; 'metinde bilgi yer almadı', 'makalede belirtilmedi', 'haberde açıklanmadı', "
+       "'bu özet' gibi kendi notlarını ya da metin, makale, kaynak hakkında yorumlarını ASLA yazma.")
+
+META = re.compile(r"(metin|makale|haber metni|haberde|kaynakta|özette|yazıda)[^.!?]{0,80}(yer alma|belirtil|açıklanma|bilgi (verilme|bulunma|yok)|değinilme|aktarılma)", re.I)
+
+def clean_summary(s):
+    """Gemini kendi notunu yazarsa o cümleyi çıkarır."""
+    paras = []
+    for para in re.split(r"\n+", s.strip()):
+        sents = re.split(r"(?<=[.!?])\s+", para.strip())
+        keep = [x for x in sents if x and not META.search(x)]
+        if keep: paras.append(" ".join(keep))
+    return "\n".join(paras)
 
 def details():
     cache = load(DATA / "detail-cache.json", {})
@@ -212,7 +235,9 @@ def details():
                 continue
             s = ask(f"{SUM}\n\nBaşlık: {it['title']}\n\nMetin:\n{text}", tokens=700)
             if s:
-                cache[it["url"]] = re.sub(r"\n{2,}", "\n", s.strip())
+                s = clean_summary(s)
+                if len(s) < 150: continue
+                cache[it["url"]] = s
                 got += 1; done += 1
                 save(DATA / "detail-cache.json", cache)
     return done
