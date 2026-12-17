@@ -46,20 +46,29 @@ def article(url):
 
 class Limit(Exception): pass
 
+ENDPOINTS = ["https://models.github.ai/inference/chat/completions", "https://models.inference.ai.azure.com/chat/completions"]
+NOTE = []
+
 def ask(title, text):
     body = {"messages": [{"role": "system", "content": PROMPT}, {"role": "user", "content": f"Başlık: {title}\n\nMetin:\n{text}"}],
             "temperature": 0.2, "max_tokens": 600}
-    for m in MODELS:
-        req = urllib.request.Request("https://models.github.ai/inference/chat/completions", data=json.dumps({**body, "model": m}).encode(),
-                                     headers={"Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json", "Accept": "application/json"})
-        try:
-            with urllib.request.urlopen(req, timeout=60) as r:
-                out = json.load(r)["choices"][0]["message"]["content"].strip()
-                return re.sub(r"\n{2,}", "\n", out)
-        except urllib.error.HTTPError as e:
-            if e.code == 429: raise Limit()
-            if e.code in (400, 404): continue
-            raise
+    for ep in ENDPOINTS:
+        for m in MODELS:
+            mm = m if "github.ai" in ep else m.split("/")[-1]
+            req = urllib.request.Request(ep, data=json.dumps({**body, "model": mm}).encode(),
+                                         headers={"Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json", "Accept": "application/json", "User-Agent": UA})
+            try:
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    raw = r.read().decode("utf-8", "replace")
+                try:
+                    out = json.loads(raw)["choices"][0]["message"]["content"].strip()
+                    return re.sub(r"\n{2,}", "\n", out)
+                except Exception:
+                    NOTE.append(f"{ep} {mm} 200 ama JSON değil: {raw[:160]!r}")
+            except urllib.error.HTTPError as e:
+                msg = e.read()[:200].decode("utf-8", "replace")
+                NOTE.append(f"{ep} {mm} HTTP {e.code}: {msg}")
+                if e.code == 429: raise Limit()
     return None
 
 def main():
@@ -90,6 +99,7 @@ def main():
     (DATA / "detail-cache.json").write_text(json.dumps(cache, ensure_ascii=False, separators=(",", ":")), "utf-8")
     failp.write_text(json.dumps({k: v for k, v in fail.items() if k not in cache}, ensure_ascii=False), "utf-8")
     print("Özetlenen:", done)
+    for n in NOTE[:6]: print("Not:", n)
 
 if __name__ == "__main__":
     main()
