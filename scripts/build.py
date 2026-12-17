@@ -158,6 +158,7 @@ def main():
         days[f.stem] = load(f, {})
     keep = {(NOW.date() - dt.timedelta(days=i)).isoformat() for i in range(KEEP_DAYS)}
     tr_cache = load(DATA / "tr-cache.json", {})
+    details = load(DATA / "detail-cache.json", {})
     queue = {q["link"]: q for q in load(DATA / "en-queue.json", [])}
     status = {}
 
@@ -211,6 +212,10 @@ def main():
         for sec, items in d["sections"].items():
             items.sort(key=lambda i: i["ts"], reverse=True)
             d["sections"][sec] = items[:CAP]
+        for items in d["sections"].values():
+            for i in items:
+                if i["url"] in details:
+                    i["detail"] = details[i["url"]]
         d["updated"] = NOW.strftime("%H:%M")
         if day == NOW.date().isoformat() and w:
             d["weather"] = w
@@ -226,6 +231,8 @@ def main():
 
     save(DATA / "en-queue.json", [q for q in queue.values() if q["link"] not in tr_cache and q.get("day") in keep])
     save(DATA / "tr-cache.json", {k: v for k, v in tr_cache.items() if any(k == i["url"] for d in days.values() for s in d["sections"].values() for i in s) or k in queue})
+    live = {i["url"] for d in days.values() for sec in d["sections"].values() for i in sec}
+    save(DATA / "detail-cache.json", {k: v for k, v in details.items() if k in live})
     save(ROOT / "days.json", {"days": sorted(days), "updated": NOW.isoformat(timespec="minutes")})
     save(DATA / "status.json", {"at": NOW.isoformat(timespec="minutes"), "feeds": status})
 

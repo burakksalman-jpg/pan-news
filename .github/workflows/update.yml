@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["scripts/**", ".github/workflows/**", "data/tr-cache.json", "data/highlights-*.json"]
+    paths: ["scripts/**", ".github/workflows/**", "data/tr-cache.json", "data/detail-cache.json", "data/highlights-*.json"]
 
 permissions:
   contents: write
