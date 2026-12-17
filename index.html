@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PAN news</title>
+<meta name="claude:search" content="Kişisel günlük haber bülteni. Üstte son üç günün tarih düğmeleri, altında renkli konu kartları var; bir karta dokununca o konunun haberleri açılır. Her haberin altında kaynağına giden bir düğme bulunur. Turuncu başlıklı, bej logolu, renkli bir haber uygulaması gibi görünür.">
+<meta name="theme-color" content="#E2622B">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FBF7F1,#141210);--ink:light-dark(#1C1714,#F3ECE3);--soft:light-dark(#6E625A,#B3A79D);--line:light-dark(#EAE1D6,#2B2622);--card:light-dark(#FFFFFF,#1E1B18);--or:#E2622B;--beige:#F2E6D4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+.w{max-width:760px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--or);color:var(--beige);padding:calc(env(safe-area-inset-top) + 18px) 0 16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{display:inline-grid;line-height:.86;margin:0}
+.logo b{font-size:44px;font-weight:900;letter-spacing:-.03em}
+.logo span{justify-self:end;font-size:19px;font-weight:500;margin-top:2px}
+.wx{text-align:end;font-size:14px;line-height:1.3}
+.wx strong{display:block;font-size:26px;font-weight:700}
+.days{display:flex;gap:8px;margin-top:16px;overflow-x:auto;scrollbar-width:none}
+.days button{flex:none;border:1.5px solid rgba(242,230,212,.55);background:transparent;color:var(--beige);border-radius:999px;padding:9px 16px;font-size:15px;font-weight:600;min-height:44px}
+.days button[aria-pressed=true]{background:var(--beige);color:var(--or);border-color:var(--beige)}
+.note{font-size:13px;margin-top:10px;opacity:.85}
+</style>
+<header>
+  <div class="w">
+    <div class="top"><h1 class="logo" aria-label="PAN news"><b>PAN</b><span>news</span></h1><div class="wx" id="wx"></div></div>
+    <div class="days" id="days" role="group" aria-label="Günler"></div>
+    <div class="note" id="note" hidden></div>
+  </div>
+</header>
+
+<style>
+.hl{margin:18px 0 6px;background:var(--card);border-radius:20px;padding:16px 18px;border:1px solid var(--line)}
+.hl h2,.lbl{font-size:13px;font-weight:700;color:var(--or);margin:0 0 8px}
+.hl ol{margin:0;padding-left:20px;font-size:17px;line-height:1.4;font-weight:600}
+.hl li+li{margin-top:8px}
+.mk{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
+.mk div{flex:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.mk small{display:block;font-size:13px;color:var(--soft)}
+.mk strong{font-size:18px;font-weight:700;font-feature-settings:"tnum"}
+.mk em{font-style:normal;font-size:13px;margin-left:6px;font-weight:600}
+.up{color:#1E8E4E}.dn{color:#D23A2A}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 30px}
+.tile{position:relative;text-align:start;border:0;border-radius:20px;padding:16px 14px 14px;background:var(--c);color:#fff;min-height:128px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.tile .g{font-size:12px;font-weight:600;opacity:.85}
+.tile h3{margin:0;font-size:21px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
+.tile p{margin:auto 0 0;font-size:13px;line-height:1.35;opacity:.92;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile .n{position:absolute;top:12px;right:12px;font-size:13px;font-weight:700;background:rgba(255,255,255,.22);border-radius:999px;padding:2px 9px}
+.tile.wide{grid-column:span 2;min-height:110px}
+.tile:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+</style>
+<main class="w" id="home"></main>
+
+<style>
+#sec[hidden]{display:none}
+.sb{background:var(--c);color:#fff;padding:14px 0 20px}
+.back{border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:999px;padding:8px 14px 8px 10px;font-weight:600;min-height:44px}
+.sb .g{font-size:13px;font-weight:600;opacity:.85;margin:14px 0 2px}
+.sb h2{margin:0;font-size:34px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+.list{padding:14px 16px 40px;max-width:760px;margin:0 auto;display:grid;gap:12px}
+.item{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:16px;padding:16px}
+.item h4{margin:0 0 8px;font-size:19px;line-height:1.28;font-weight:700}
+.item p{margin:0 0 12px}
+.src{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:14px;font-weight:600;color:var(--c);border:1.5px solid var(--c);border-radius:999px;padding:8px 14px;min-height:40px}
+.src small{font-weight:500;color:var(--soft)}
+.empty{padding:40px 0;text-align:center;color:var(--soft)}
+footer{padding:0 16px 40px;max-width:760px;margin:0 auto;font-size:13px;color:var(--soft)}
+</style>
+<section id="sec" hidden></section>
+<footer id="foot"></footer>
+
+<script>
+{
+const SEC={turkiye:['#D9452B'],amerika:['#2F66D0'],avrupa:['#3949B8'],ortadogu:['#B7791F'],asya:['#C2375C'],endonezya:['#138A6E'],ekonomi:['#0E7A68'],teknoloji:['#5B47C9'],yz:['#7E37C4'],kripto:['#A8641A'],besiktas:['#2B2B2E'],spor:['#23853A']};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safe=u=>/^https:\/\//i.test(u||'')?esc(u):'';
+const $=i=>document.getElementById(i);
+const col=id=>(SEC[id]||['#E2622B'])[0];
+const dayName=(iso,short)=>{const [y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('tr-TR',short?{day:'numeric',month:'long'}:{weekday:'long',day:'numeric',month:'long'})};
+const todayIso=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
+let DAYS=[],D=null,cur=null;
+const load=async iso=>{
+  if(window.PAN_DATA)return window.PAN_DATA.days[iso];
+  const r=await fetch('data/'+iso+'.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r.json();
+};
+const drawDays=()=>{$('days').innerHTML=DAYS.map(iso=>`<button data-d="${esc(iso)}" aria-pressed="${iso===cur}">${iso===todayIso()?'Bugün · ':''}${esc(dayName(iso,true))}</button>`).join('')};
+const drawHome=()=>{
+  const W=D.weather;$('wx').innerHTML=W?`<strong>${esc(W.temp)}</strong>${esc(W.city)} · ${esc(W.desc)}`:'';
+  const S=(D.sections||[]).filter(s=>(s.items||[]).length);
+  let h='';
+  if(D.highlights?.length)h+=`<div class="hl"><h2>Günün öne çıkanları</h2><ol>${D.highlights.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`;
+  if(D.markets?.length)h+=`<div class="mk">${D.markets.map(k=>{const c=String(k.change||'');const cl=/^[-−]/.test(c)?'dn':c?'up':'';return `<div><small>${esc(k.label)}</small><strong>${esc(k.value)}</strong>${c?`<em class="${cl}">${esc(c)}</em>`:''}</div>`}).join('')}</div>`;
+  h+=S.length?`<div class="grid">${S.map((s,i)=>`<button class="tile${s.small?'':''}${S.length%2&&i===S.length-1?' wide':''}" data-s="${esc(s.id)}" style="--c:${col(s.id)}">${s.group?`<span class="g">${esc(s.group)}</span>`:''}<h3>${esc(s.title)}</h3><span class="n">${s.items.length}</span><p>${esc(s.items[0].title)}</p></button>`).join('')}</div>`
+    :`<div class="empty">${D.status==='pending'?'İlk sayı hazırlanıyor. Bülten her sabah burada.':'Bu gün için haber yok.'}</div>`;
+  $('home').innerHTML=h;
+  $('foot').textContent=D.sources_note||'Özetler otomatik hazırlanır; önemli haberleri kaynağından kontrol edin.';
+};
+const openSec=id=>{
+  const s=(D.sections||[]).find(x=>x.id===id);if(!s)return show();
+  $('sec').innerHTML=`<div class="sb" style="--c:${col(id)}"><div class="w"><button class="back" id="back">‹ Başlıklar</button>${s.group?`<p class="g">${esc(s.group)}</p>`:'<p class="g">&nbsp;</p>'}<h2>${esc(s.title)}</h2></div></div><div class="list" style="--c:${col(id)}">${s.items.map(a=>`<article class="item"><h4>${esc(a.title)}</h4><p>${esc(a.summary)}</p>${safe(a.url)?`<a class="src" href="${safe(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.source)} ›${a.time?` <small>${esc(a.time)}</small>`:''}</a>`:`<span class="src">${esc(a.source)}</span>`}</article>`).join('')}</div>`;
+  $('home').hidden=true;document.querySelector('header').hidden=true;$('sec').hidden=false;scrollTo(0,0);
+  $('back').onclick=()=>history.length>1&&location.hash?history.back():show();
+};
+const show=()=>{$('sec').hidden=true;$('home').hidden=false;document.querySelector('header').hidden=false};
+const route=()=>{const id=location.hash.slice(1);id&&D?openSec(id):show()};
+const pick=async iso=>{
+  cur=iso;drawDays();$('note').hidden=true;
+  try{D=await load(iso)}catch(e){D={status:'error',sections:[]};$('note').hidden=false;$('note').textContent='Bu günün bülteni yüklenemedi.'}
+  drawHome();route();
+};
+$('days').addEventListener('click',e=>{const b=e.target.closest('button');if(b){if(location.hash)history.replaceState(null,'',location.pathname);pick(b.dataset.d)}});
+$('home').addEventListener('click',e=>{const t=e.target.closest('.tile');if(t)location.hash=t.dataset.s});
+addEventListener('hashchange',route);
+(async()=>{
+  try{const idx=window.PAN_DATA?window.PAN_DATA.index:await (await fetch('days.json?t='+Date.now(),{cache:'no-store'})).json();DAYS=(idx.days||[]).slice(-3)}catch(e){DAYS=[]}
+  if(!DAYS.length){D={status:'pending',sections:[]};drawHome();return}
+  pick(DAYS[DAYS.length-1]);
+})();
+if('serviceWorker' in navigator&&!window.PAN_DATA)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
