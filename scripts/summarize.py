@@ -56,7 +56,7 @@ def ask(title, text):
         for m in MODELS:
             mm = m if "github.ai" in ep else m.split("/")[-1]
             req = urllib.request.Request(ep, data=json.dumps({**body, "model": mm}).encode(),
-                                         headers={"Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json", "Accept": "application/json", "User-Agent": UA})
+                                         headers={"Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": UA})
             try:
                 with urllib.request.urlopen(req, timeout=60) as r:
                     raw = r.read().decode("utf-8", "replace")
