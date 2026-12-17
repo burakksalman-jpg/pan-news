@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  models: read
 
 concurrency:
   group: update
@@ -25,6 +26,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install feedparser==6.0.11
+      - run: python scripts/build.py
+      - name: Özetle (GitHub Models, ücretsiz)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/summarize.py
+        continue-on-error: true
       - run: python scripts/build.py
       - name: Kaydet
         run: |
