@@ -4,7 +4,7 @@ Günde 4 kez (09:00, 13:00, 18:00, 23:30):
   2) Önemli haberlerin sayfasını açıp 3-5 cümlelik Türkçe özet yazar (5'erli gruplar halinde).
   3) Sabah ve akşam "Günün Özeti"ni yazar.
 Ücretsiz sınır dolarsa ya da bir hata olursa durur; site o ana kadar hazır olanlarla çalışır."""
-import json, os, re, html, sys, time, urllib.request, urllib.error, datetime as dt
+import json, os, re, html, sys, time, urllib.request, urllib.error, urllib.parse, datetime as dt
 from html.parser import HTMLParser
 from common import DATA, TZ, wanted, load, save, detail_of
 
@@ -180,6 +180,7 @@ def real_url(v):
     return None
 
 def article(url):
+    url = urllib.parse.quote(url, safe=":/?&=%#+,;@!$'()*~")  # Türkçe karakterli adresler
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "tr,en"})
     with urllib.request.urlopen(req, timeout=20) as r:
         raw = r.read(1_500_000).decode(r.headers.get_content_charset() or "utf-8", "replace")
@@ -289,7 +290,11 @@ def digest(pool, scores, details, mode):
         if ks:
             lines.append(f"## {g}")
             lines += [f"- {detail_of(details[k]).get('title') or pool[k]['title']}: {detail_of(details[k])['text'][:600]}" for k in ks]
-    res = ask(DIGEST_RULES.format(n=n) + "\n\n" + "\n".join(lines), tokens=8000)
+    res = ask(DIGEST_RULES.format(n=n) + "\n\n" + "\n".join(lines), tokens=16000)
+    if not isinstance(res, dict) or not res.get("sections"):
+        print("Özet cevabı yarım geldi, daha kısa metinle yeniden deneniyor.")
+        short = [ln if ln.startswith("##") else ln[:260] for ln in lines][:75]
+        res = ask(DIGEST_RULES.format(n=n) + "\n\n" + "\n".join(short), tokens=16000)
     if not isinstance(res, dict) or not res.get("sections"):
         return False
     secs = []
