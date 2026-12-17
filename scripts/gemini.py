@@ -260,7 +260,7 @@ def summaries(pool, scores, details):
 
 # ---------- 3) Günün Özeti ----------
 DIGEST_RULES = (
-    "Aşağıdaki haberlerden 'Özet Geç' tarzında bir özet hazırla. Toplam {n} madde seç (en önemliler). Konu başlıkları sırayla: "
+    "Aşağıdaki haberlerden 'Özet Geç' tarzında bir özet hazırla. Toplam {n} madde seç (en önemliler), 40'ı kesinlikle geçme; tek bir başlığa 12'den fazla madde koyma. Konu başlıkları sırayla: "
     "Gündem, Siyaset, Ekonomi, Dünya, Spor, Beşiktaş, Teknoloji ve yapay zekâ. Haberi olmayan başlığı atla. "
     "Her madde TEK cümle olsun ama asıl bilgiyi içersin: rakam, isim, karar, sonuç (örnek: 'Merkez Bankası politika faizini yüzde 37'de sabit tuttu.'). "
     "En önemli 8-10 maddenin altına 2-3 kısa ek madde (b) yaz: ayrıntı, rakam, tepki ya da sonraki adım. Diğerlerinde b boş dizi olsun. "
@@ -307,6 +307,8 @@ def digest(pool, scores, details, mode):
                 its.append({"t": t, "b": [x for x in b if x]})
         if its:
             secs.append({"title": str(s.get("title", "")), "items": its})
+    while sum(len(s["items"]) for s in secs) > 40:  # en fazla 40 madde: en kalabalık başlığın sonundan kırp
+        max(secs, key=lambda s: len(s["items"]))["items"].pop()
     out = {"time": tm, "label": label, "sections": secs}
     save(DATA / f"digest-{day}.json", out)
     tops = [i["t"] for s in secs if s["title"] in ("Gündem", "Siyaset", "Dünya", "Ekonomi") for i in s["items"][:1]]
