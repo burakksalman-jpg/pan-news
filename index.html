@@ -31,8 +31,7 @@ header{background:var(--or);color:var(--beige);padding:calc(env(safe-area-inset-
 .logo-a{color:inherit;text-decoration:none}.logo-a:active{opacity:.75}
 .logo b{font-size:44px;font-weight:900;letter-spacing:-.03em}
 .logo span{justify-self:end;font-size:23px;font-weight:600;letter-spacing:.01em;margin-top:1px}
-.dayrow{display:flex;align-items:center;gap:8px;margin-top:16px}.dayrow .days{flex:1;margin-top:0}
-.shr{flex:none;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(242,230,212,.55);background:transparent;color:var(--beige);display:flex;align-items:center;justify-content:center;padding:0}.shr:active{background:rgba(242,230,212,.15)}
+.shr{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px auto 32px;border:1.5px solid var(--or);background:transparent;color:var(--or);border-radius:999px;padding:10px 20px;min-height:44px;font-size:15px;font-weight:600}.shr:active{background:rgba(226,98,43,.1)}
 .wx{text-align:end;font-size:14px;line-height:1.3}
 .wx strong{display:block;font-size:26px;font-weight:700}
 .wx a{color:inherit;text-decoration:none;display:block}.wx a:active{opacity:.7}
@@ -44,7 +43,7 @@ header{background:var(--or);color:var(--beige);padding:calc(env(safe-area-inset-
 <header>
   <div class="w">
     <div class="top"><a class="logo-a" href="https://www.instagram.com/buraksalmann/" target="_blank" rel="noopener noreferrer" aria-label="PAN news · Burak Salman Instagram"><h1 class="logo"><b>PAN</b><span>news</span></h1></a><div class="wx" id="wx"></div></div>
-    <div class="dayrow"><div class="days" id="days" role="group" aria-label="Günler"></div><button class="shr" id="shr" type="button" aria-label="PAN news'i paylaş"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg></button></div>
+    <div class="days" id="days" role="group" aria-label="Günler"></div>
     <div class="tk" id="tk" hidden aria-label="Piyasa"></div>
     <div class="note" id="note" hidden></div>
   </div>
@@ -178,6 +177,7 @@ const drawHome=()=>{drawTicker();
   const b=bjk();
   h+=`<div class="grid">${TREE.map(t=>t.id==='sporlar'&&b&&b.next?tile(t.id,t.title,t.c,count(t),{title:'Sıradaki: '+b.next.home+' – '+b.next.away+' · '+trDay(b.next.ts)+' '+b.next.time},t.kids.length+' başlık',false):tile(t.id,t.title,t.c,count(t),first(t),t.kids?t.kids.length+' başlık':'',false)).join('')}</div>`;
   if(D.status==='error')h+='<div class="empty">Bu günün haberleri yüklenemedi.</div>';
+  h+=`<button class="shr" id="shr" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg>PAN news'i paylaş</button>`;
   $('home').innerHTML=h;
   $('foot').textContent=D.updated?`Son güncelleme ${D.updated} · Haberler saat başı toplanır. Önemli haberler seçilip özetleri 09:00, 13:00, 18:00 ve 23:30'da yapay zekâ tarafından yazılır.`:'';
 };
