@@ -82,6 +82,15 @@ header{background:var(--or);color:var(--beige);padding:calc(env(safe-area-inset-
 .item h4{margin:0 0 8px;font-size:19px;line-height:1.28;font-weight:700}
 .item p{margin:0 0 12px}
 .dg{margin-top:14px;min-height:96px;width:100%}
+.item.cl .hd{display:flex;align-items:flex-start;gap:12px}
+.item.cl .hd h4{flex:1;margin:0}
+.item .th{flex:none;width:64px;height:64px;border-radius:10px;object-fit:cover;background:var(--line)}
+.item .ar{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:var(--or);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;margin:-2px -4px 0 0;transition:transform .2s}
+.item.open .ar{transform:rotate(180deg)}
+.item .pv{margin:10px 0 0;color:var(--soft);font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.item.cl{cursor:pointer}.item .bd{display:none;cursor:auto}
+.item.open .bd{display:block;margin-top:12px}.item.open .pv,.item.open .th{display:none}
+.item.open .bd .ph{width:100%;margin:0 0 14px;border-radius:12px}
 .item .by{font-size:12px;color:var(--soft);margin-top:-4px}
 .src{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:14px;font-weight:600;color:var(--c);border:1.5px solid var(--c);border-radius:999px;padding:8px 14px;min-height:40px}
 .src small{font-weight:500;color:var(--soft)}
@@ -178,7 +187,8 @@ const openGroup=t=>{
   view();
 };
 const SH=[];
-const card=a=>`<article class="item">${/^https:\/\//.test(a.img||'')?`<img class="ph" src="${esc(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}${a.ilginc?'<span class="tag">İlginç</span>':''}<h4>${esc(a.title)}</h4>${a.detail?a.detail.split(/\n+/).filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')+`<p class="by">Yapay zekâ özeti</p>`:a.summary?`<p>${esc(a.summary)}</p>`:''}<div class="acts">${safe(a.url)?`<a class="src" href="${safe(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.source)} ›${a.time?` <small>${esc(a.time)}</small>`:''}</a>`:`<span class="src">${esc(a.source)}</span>`}<button class="shb" type="button" data-sh="${SH.push(a)-1}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Paylaş</button></div></article>`;
+const card=a=>{const im=/^https:\/\//.test(a.img||'')?esc(a.img):'';const ps=(a.detail?a.detail.split(/\n+/).filter(Boolean):a.summary?[a.summary]:[]);const pv=ps.join(' ');
+return `<article class="item cl">${a.ilginc?'<span class="tag">İlginç</span>':''}<div class="hd">${im?`<img class="th" src="${im}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<h4>${esc(a.title)}</h4><button class="ar" type="button" aria-label="Haberin devamı" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>${pv?`<p class="pv">${esc(pv)}</p>`:''}<div class="bd">${im?`<img class="ph" data-src="${im}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:''}${ps.map(x=>`<p>${esc(x)}</p>`).join('')}${a.detail?'<p class="by">Yapay zekâ özeti</p>':''}<div class="acts">${safe(a.url)?`<a class="src" href="${safe(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.source)} ›${a.time?` <small>${esc(a.time)}</small>`:''}</a>`:`<span class="src">${esc(a.source)}</span>`}<button class="shb" type="button" data-sh="${SH.push(a)-1}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Paylaş</button></div></div></article>`};
 const league=(L,wk)=>{
   if(!SL||!SL.rounds||!SL.table){$('sec').innerHTML=head(L.c,L.title,L.parent.title,L.parent.id)+'<div class="list"><div class="empty">Süper Lig bilgisi şu an alınamadı.</div></div>';return view()}
   const ks=Object.keys(SL.rounds).map(Number).sort((a,b)=>a-b);wk=wk||SL.current||ks[0];
@@ -222,6 +232,8 @@ const toast=m=>{const t=document.createElement('div');t.className='toast';t.text
 const share=async(title,text)=>{const full=text+'\n\n'+SITE;try{if(navigator.share){await navigator.share({title,text,url:SITE});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(full);toast('Kopyalandı, istediğin yere yapıştır')}catch(e){prompt('Kopyala:',full)}};
 const brief=a=>{const t=(a.detail||a.summary||'').replace(/\s+/g,' ').trim();const ss=t.match(/[^.!?]+[.!?]+/g)||[t];let o='';for(const x of ss){if((o+x).length>320&&o)break;o+=x}return o.trim()};
 document.addEventListener('click',e=>{const b=e.target.closest('.shb');if(b){const a=SH[+b.dataset.sh];if(a)share(a.title,a.title+'\n\n'+brief(a)+'\n\nPAN news\'te oku:');return}if(e.target.closest('#shr'))share('PAN news','PAN news · günlük haber bülteni');});
+
+document.addEventListener('click',e=>{if(e.target.closest('a,.shb'))return;const it=e.target.closest('.item.cl');if(!it)return;if(it.classList.contains('open')&&!e.target.closest('.ar,.hd'))return;const o=it.classList.toggle('open');const b=it.querySelector('.ar');if(b)b.setAttribute('aria-expanded',o);const ph=it.querySelector('.bd .ph[data-src]');if(o&&ph){ph.src=ph.dataset.src;ph.removeAttribute('data-src')}if(!o&&it.getBoundingClientRect().top<0)it.scrollIntoView({block:'start'})});
 </script>
 </body>
 </html>
