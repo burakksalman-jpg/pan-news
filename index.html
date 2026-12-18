@@ -131,7 +131,7 @@ const show=()=>{$('sec').hidden=true;$('home').hidden=false;document.querySelect
 const dgi=i=>typeof i==='string'?`<li>${esc(i)}</li>`:`<li>${esc(i.t)}${(i.b||[]).length?`<ul class="sub">${i.b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</li>`;
 const openDigest=()=>{const g=D.digest;$('sec').innerHTML=head('#1C1714','Günün Özeti',dayName(g.date||cur,true)+' · '+(g.time||'')+(g.label?' · '+g.label:''),'')+`<div class="list dgl">${g.sections.map(x=>`<section class="item" style="--c:#E2622B"><h4>${esc(x.title)}</h4><ul>${(x.items||[]).map(dgi).join('')}</ul></section>`).join('')}</div>`;view()};
 const route=()=>{const id=location.hash.slice(1);if(!id||!D)return show();if(id==='ozet'&&D.digest)return openDigest();const g=TREE.find(t=>t.id===id&&t.kids);if(g)return openGroup(g);if(LEAF[id])return openLeaf(LEAF[id]);show()};
-const pick=async iso=>{cur=iso;drawDays();$('note').hidden=true;try{D=await load(iso)}catch(e){D={status:'error',sections:{}}}drawHome();route()};
+const pick=async iso=>{cur=iso;drawDays();$('note').hidden=true;try{D=await load(iso)}catch(e){if(iso==='son24'&&DAYS.length)return pick(DAYS[DAYS.length-1]);D={status:'error',sections:{}}}drawHome();route()};
 $('days').addEventListener('click',e=>{const b=e.target.closest('button');if(b){if(location.hash)history.replaceState(null,'',location.pathname);pick(b.dataset.d)}});
 document.addEventListener('click',e=>{const t=e.target.closest('.tile');if(t){location.hash=t.dataset.s;return}const b=e.target.closest('.back');if(b){location.hash=b.dataset.back?b.dataset.back:'';if(!b.dataset.back)history.replaceState(null,'',location.pathname),show()}});
 addEventListener('hashchange',route);
