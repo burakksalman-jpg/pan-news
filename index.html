@@ -133,14 +133,15 @@ const mtxt=m=>m.done?`${esc(m.home)} ${m.hs}–${m.as} ${esc(m.away)}`:`${esc(m.
 const bjkStrip=()=>{const b=bjk();if(!b||(!b.last&&!b.next))return '';return `<div class="strip">${b.last?`<small>Son maç</small>${mtxt(b.last)}`:''}${b.next?`<small style="margin-top:8px">Sıradaki maç</small><b>${mtxt(b.next)}</b> · ${esc(trDay(b.next.ts))} ${esc(b.next.time)}`:''}</div>`};
 const items=id=>(D&&D.sections&&D.sections[id])||[];
 const count=t=>t.kids?t.kids.reduce((n,[id])=>n+items(id).length,0):items(t.id).length;
-const slTile=()=>`<button class="tile" data-s="superlig" style="--c:#8A2F2F"><h3>Süper Lig</h3><span class="n">${SL&&SL.current?esc(SL.current)+'. hafta':''}</span><p>Puan durumu, haftanın maçları ve skorlar</p></button>`;
+const slTile=()=>`<button class="tile" data-s="superlig" style="--c:#8A2F2F"><span class="g">${SL&&SL.current?esc(SL.current)+'. hafta':'&nbsp;'}</span><h3>Süper Lig</h3><p>Puan durumu, haftanın maçları ve skorlar</p></button>`;
 const top=id=>items(id)[0];
 const first=t=>{if(!t.kids)return top(t.id);let b=null;t.kids.forEach(([id])=>{const x=top(id);if(x&&(!b||x.ts>b.ts))b=x});return b};
 const load=async iso=>{if(window.PAN_DATA)return window.PAN_DATA.days[iso];const r=await fetch('data/'+iso+'.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r.json()};
 const yIso=()=>{const n=new Date(Date.now()-864e5);return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
 // Son 24 saat her zaman en güncel görünüm; tarih düğmeleri sadece geçmiş günler içindir (bugün zaten son 24 saatin içinde)
 const drawDays=()=>{$('days').innerHTML=['son24',...DAYS.filter(d=>d!==todayIso()).reverse()].map(iso=>`<button data-d="${esc(iso)}" aria-pressed="${iso===cur}">${iso==='son24'?'Son 24 saat':(iso===yIso()?'Dün · ':'')+esc(dayName(iso,true))}</button>`).join('')};
-const tile=(id,title,c,n,f,group,wide)=>`<button class="tile${wide?' wide':''}${n?'':' none'}" data-s="${esc(id)}" style="--c:${c}">${group?`<span class="g">${esc(group)}</span>`:''}<h3>${esc(title)}</h3><span class="n">${n}</span><p>${f?esc(f.title):'Yeni haber yok'}</p></button>`;
+// Üst satırda haber sayısı açıkça yazar; başlığın üstüne binen sayı rozeti yok
+const tile=(id,title,c,n,f,group,wide)=>`<button class="tile${wide?' wide':''}${n?'':' none'}" data-s="${esc(id)}" style="--c:${c}"><span class="g">${n?n+' haber':'&nbsp;'}</span><h3>${esc(title)}</h3><p>${f?esc(f.title):'Yeni haber yok'}</p></button>`;
 let tkRun=null;
 const drawTicker=()=>{
   const el=$('tk');if(cur!=='son24'||!MK||!MK.items||!MK.items.length){el.hidden=true;return}
@@ -157,7 +158,7 @@ const drawTicker=()=>{
 const drawHome=()=>{drawTicker();
   const W=D.weather;$('wx').innerHTML=W?`<a href="${ACCU}" target="_blank" rel="noopener noreferrer" aria-label="İstanbul hava durumu, AccuWeather'da aç"><strong>${esc(W.temp)}</strong>${esc(W.desc)}<br>${esc(W.range||'')} ›</a>`:'';
   let h='';const g=D.digest;
-  if(g?.sections?.length){const nd=g.sections.reduce((n,s)=>n+(s.items||[]).length,0);h+=`<button class="tile wide dg" data-s="ozet" style="--c:#9E3F17"><span class="g">${esc(dayName(g.date||cur,true))} · ${esc(g.time||'')} · ${esc(g.label||'')}</span><h3>Günün Özeti</h3><span class="n">${nd}</span><p>Günün en önemli haberleri, kısa kısa</p></button>`}
+  if(g?.sections?.length){const nd=g.sections.reduce((n,s)=>n+(s.items||[]).length,0);h+=`<button class="tile wide dg" data-s="ozet" style="--c:#9E3F17"><span class="g">${esc(dayName(g.date||cur,true))} · ${esc(g.time||'')} · ${esc(g.label||'')} · ${nd} madde</span><h3>Günün Özeti</h3><p>Günün en önemli haberleri, kısa kısa</p></button>`}
   else h+=`<button class="tile wide dg none" data-s="" style="--c:#9E3F17"><h3>Günün Özeti</h3><p>Özet sabah 09:00'da ve akşam 23:30'da hazırlanır.</p></button>`;
   const b=bjk();
   h+=`<div class="grid">${TREE.map(t=>t.id==='sporlar'&&b&&b.next?tile(t.id,t.title,t.c,count(t),{title:'Sıradaki: '+b.next.home+' – '+b.next.away+' · '+trDay(b.next.ts)+' '+b.next.time},t.kids.length+' başlık',false):tile(t.id,t.title,t.c,count(t),first(t),t.kids?t.kids.length+' başlık':'',false)).join('')}</div>`;
