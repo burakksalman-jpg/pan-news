@@ -98,7 +98,7 @@ def ask(prompt, tokens=2000):
         return None
 
 # ---------- 1) önem puanı ve tekrar ----------
-SCORE_V = 5
+SCORE_V = 6
 SCORE_RULES = (
     "Türkiye'de yaşayan bir okur için haber sitesi hazırlıyorsun. Ölçün şu: 'Bu haber, Özet Geç gibi günün en önemli haberlerini veren "
     "bir günlük özette yer alır mı?' Her yeni haber (N kodlu) için 1-10 arası puan ver.\n"
@@ -116,7 +116,8 @@ SCORE_RULES = (
     "Kültür ve sanat (tr-kultur): ölçü daha geniş. Önemli sergi, bienal, festival, konser, tiyatro-opera-bale prömiyeri, film ve müzik ödülleri, "
     "önemli sanatçı haberleri (ölüm, yeni albüm, dünya turnesi, İstanbul konseri) 6 ve üzeri. Okurun özel ilgisi: rock, metal, klasik ve elektronik müzik; "
     "Zorlu PSM, İKSV festivalleri (Caz, Film, Müzik, Tiyatro), İstanbul Bienali, Contemporary Istanbul gibi büyük sanat etkinlikleri. Bunlarla ilgili kayda değer "
-    "haberlere +1 ver. Küçük, yerel ve sıradan etkinlik duyuruları, dizi ve magazin 1-3.\n"
+    "haberlere +1 ver. Küçük, yerel ve sıradan etkinlik duyuruları, bilet satış ve tanıtım yazıları, klip ve tekli duyuruları, küçük grupların haberleri, "
+    "kısa film önerileri, dizi ve magazin 1-3.\n"
     "İlginçlik (i): her haber için ayrıca 1-10 arası 'merak uyandırma' puanı ver. Önemli olmasa da insanların 'aa, bak şuna' diyeceği, sohbette anlatılacak "
     "iyi ya da kötü ilginç haberler 8+ (örnek: 'Türkiye'de en çok sipariş edilen yemek lahmacun oldu', ilginç bir araştırma sonucu, sıra dışı bir rekor, "
     "beklenmedik bir olay). Tarif, magazin, ünlü hayatı, maç yayın saati, reklam ve sıradan duyuru ilginç DEĞİLDİR (1-3).\n"
@@ -133,7 +134,14 @@ SCORE_RULES = (
 def score(pool, scores):
     days = {v.get("day") for v in pool.values()}  # havuzda yalnızca son 3 gün var
     # Türkçe haberler yeni ölçüyle yeniden puanlanır; yabancı haberlerin önceki (4.) puanı geçerli kalır
-    new = [k for k, v in pool.items() if scores.get(k, {}).get("v") != SCORE_V and not (scores.get(k, {}).get("v") == 4 and v.get("lang") == "en")]
+    def need(k, v):
+        sc = scores.get(k, {}); ver = sc.get("v")
+        if ver == SCORE_V:
+            return False
+        if sc.get("s") == "tr-kultur":
+            return True  # kültür haberleri en son kültür ölçüsüyle puanlanır
+        return not (ver == 5 or (ver == 4 and v.get("lang") == "en"))
+    new = [k for k, v in pool.items() if need(k, v)]
     new.sort(key=lambda k: pool[k]["ts"])
     done = 0
     for i in range(0, len(new), SCORE_BATCH):

@@ -100,6 +100,11 @@ FEEDS = [
 ]
 
 from common import BLOCKED  # hükümet yanlısı kaynak engeli
+# Google Haberler aramasından sadece bu güvenilir kaynakların haberleri alınır
+GN_OK = {"Cumhuriyet", "BirGün", "Evrensel", "Diken", "Karar", "Serbestiyet", "Kısa Dalga", "Kronos", "bianet", "Bianet", "Sözcü", "T24",
+         "Gazete Oksijen", "Oksijen", "Medyascope", "Bant Mag", "Sanatatak", "Arkitera", "Kültür Servisi", "Independent Türkçe", "Euronews Türkçe",
+         "Euronews", "DW Türkçe", "DW", "BBC News Türkçe", "BBC Türkçe", "Bloomberg HT", "Halk TV", "Sözcü Gazetesi", "Cumhuriyet Gazetesi",
+         "BirGün Gazetesi", "Evrensel Gazetesi", "Artful Living", "Andy Warhol Sanat", "Sanat Karavanı"}
 
 
 EXACT = {"bali", "rio", "fas", "mali", "çad", "gana", "peru", "papa", "fed", "ons", "kongo", "nijer", "irak", "iran", "umman", "kore", "çin", "abd", "ab", "nato", "gpt", "btc", "coin", "film", "caz", "sahne", "zam", "kira", "altın", "euro", "dolar", "türk", "akp", "chp", "mhp", "bist"}
@@ -307,7 +312,7 @@ def main():
                 gsrc = m.group(1).strip() if m else None
                 title = re.sub(r"\s+-\s+[^-]{2,40}$", "", title)
                 summary = ""
-                if gsrc and BLOCKED.search(gsrc.replace(" ", "").lower()):
+                if not gsrc or BLOCKED.search(gsrc.replace(" ", "").lower()) or (name == "Google Haberler" and gsrc not in GN_OK):
                     continue
             if summary.lower().startswith(title.lower()[:40]):
                 summary = summary[len(title):].strip(" .-–:") if len(summary) > len(title) + 20 else ""
@@ -346,7 +351,7 @@ def main():
                 it["bali"] = True
             pool[link] = it
 
-    names = {n for n, _, _ in FEEDS} | {v.get("source") for v in pool.values() if "news.google.com" in v.get("url", "") and v.get("lang") == "tr"}
+    names = {n for n, _, _ in FEEDS} | GN_OK
     pool = {k: v for k, v in pool.items() if v.get("day") in keep and not is_light(v["title"], v["url"])
             and v.get("source", "").replace(" (çeviri)", "") in names and not BLOCKED.search(v.get("real") or k)}
 
@@ -375,8 +380,20 @@ def main():
             it["i"] = s.get("i", 0)
         shown.append((v["day"], sec, it))
 
+    def words(t):
+        return {w[:5] for w in re.findall(r"[0-9a-zçğıöşüâî]+", low(t)) if len(w) >= 4}
+
+    def same(a, b):
+        A, B = words(a["title"]), words(b["title"])
+        return bool(A and B) and len(A & B) / min(len(A), len(B)) >= 0.6
+
     def arrange(sections):
         for sec, items in sections.items():
+            kept = []
+            for it in sorted(items, key=lambda i: (-i["p"], -i["ts"])):  # aynı gelişme bir kez: önemlisi kalır
+                if not any(same(it, k) for k in kept):
+                    kept.append(it)
+            items[:] = kept
             if sec == "endonezya":
                 items.sort(key=lambda i: (bool(i.get("bali")), i["ts"]), reverse=True)  # Bali en üstte
             else:
@@ -385,7 +402,7 @@ def main():
             if len(fun) > INTEREST_CAP:  # ilginç haberler günde en fazla 5
                 keepf = {id(i) for i in sorted(fun, key=lambda i: (-i["i"], -i["ts"]))[:INTEREST_CAP]}
                 items[:] = [i for i in items if not i.get("ilginc") or id(i) in keepf]
-            cap = {"kripto": 4, "spor": 10}.get(sec)  # kripto az, sporda sadece en büyük haberler
+            cap = {"kripto": 4, "spor": 10, "tr-kultur": 12}.get(sec)  # kripto az; sporda ve kültürde sadece en büyükler
             if cap:
                 sections[sec] = sorted(sorted(items, key=lambda i: (-i["p"], -i["ts"]))[:cap], key=lambda i: -i["ts"])
         return sections
