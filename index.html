@@ -108,13 +108,13 @@ footer{padding:0 16px 40px;max-width:760px;margin:0 auto;font-size:13px;color:va
 <script>
 {
 const TREE=[ // Toprak tonları: hepsi aynı koyulukta, kısık ve doğal renkler
- {id:'turkiye',title:'Türkiye haberleri',c:'#A4472F',kids:[['tr-gundem','Gündem','#A4472F'],['tr-siyaset','Siyaset','#86393C'],['tr-ekonomi','Ekonomi','#55684A']]},
+ {id:'turkiye',title:'Türkiye haberleri',c:'#7B2F3A',kids:[['tr-gundem','Gündem','#7B2F3A'],['tr-siyaset','Siyaset','#5E3546'],['tr-ekonomi','Ekonomi','#55684A']]},
  {id:'dunya',title:'Dünya haberleri',c:'#2D4560',kids:[['kuzey-amerika','Kuzey Amerika','#2D4560'],['guney-amerika','Güney Amerika','#466146'],['avrupa','Avrupa','#3B4A6E'],['ortadogu','Orta Doğu','#8C6A2C'],['asya','Asya','#7A3D4D'],['afrika','Afrika','#8A5532'],['endonezya','Endonezya ve Bali','#2F6A62'],['ekonomi','Dünya ekonomisi','#4F5D3C']]},
  {id:'tr-kultur',title:'Kültür ve sanat',c:'#A67A28'},
  {id:'teknoloji',title:'Teknoloji',c:'#4B5661'},
  {id:'yz',title:'Yapay zekâ',c:'#5E3F5C'},
  {id:'sporlar',title:'Spor haberleri',c:'#4D6135',kids:[['besiktas','Beşiktaş','#2B2B2E'],['superlig','Süper Lig','#8A2F2F'],['spor','Genel spor','#4D6135']]},
- {id:'kripto',title:'Kripto',c:'#8C5A2B'},
+ {id:'kripto',title:'Kripto',c:'#6F604C'},
 ];
 const LEAF={};TREE.forEach(t=>{if(t.kids)t.kids.forEach(([id,title,c])=>LEAF[id]={id,title,c,parent:t});else LEAF[t.id]={id:t.id,title:t.title,c:t.c}});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
