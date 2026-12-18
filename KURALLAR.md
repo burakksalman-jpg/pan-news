@@ -39,6 +39,7 @@ Pan News, Burak'ın tek haber kaynağı. Açtığında günü ve dünyayı başk
 - Turuncu başlık bandının altında küçük piyasa şeridi olsun: dolar, euro, gram altın, çeyrek altın, bitcoin. Her biri ayrı yuvarlak kapsül içinde, bej yazı, renk yok (sadece ▲▼). Kendi kendine yavaşça akar, elle kaydırılabilir. Saat başı güncellenir, sadece Son 24 saat görünümünde.
 - İstanbul hava durumuna dokununca AccuWeather'ın İstanbul sayfası açılsın.
 - PAN news logosuna dokununca Burak'ın Instagram hesabı (buraksalmann) açılsın.
+- Logo "PAN news" olarak yazılır: PAN büyük ve kalın, "news" küçük harfle ve PAN'ın yaklaşık yarısı boyutunda. N büyük harf yapılmaz.
 
 ## Sınırlar
 
