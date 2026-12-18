@@ -26,10 +26,11 @@ SEC_NAME = {"tr-gundem": "Türkiye gündem", "tr-siyaset": "Türkiye siyaset", "
             "kuzey-amerika": "Kuzey Amerika", "guney-amerika": "Güney Amerika", "avrupa": "Avrupa", "ortadogu": "Orta Doğu", "asya": "Asya",
             "afrika": "Afrika", "endonezya": "Endonezya", "ekonomi": "Dünya ekonomi", "besiktas": "Beşiktaş", "spor": "Spor",
             "teknoloji": "Teknoloji", "yz": "Yapay zekâ", "kripto": "Kripto"}
-DIGEST_GROUPS = [("Gündem", ["tr-gundem"]), ("Siyaset", ["tr-siyaset"]), ("Ekonomi", ["tr-ekonomi", "ekonomi", "kripto"]),
+DIGEST_GROUPS = [("Gündem", ["tr-gundem"]), ("Siyaset", ["tr-siyaset"]), ("Türkiye ekonomisi", ["tr-ekonomi"]),
+                 ("Dünya ekonomisi", ["ekonomi"]),
                  ("Dünya", ["kuzey-amerika", "guney-amerika", "avrupa", "ortadogu", "asya", "afrika", "endonezya"]),
-                 ("Spor", ["spor"]), ("Beşiktaş", ["besiktas"]), ("Teknoloji ve yapay zekâ", ["teknoloji", "yz"]),
-                 ("Kültür ve sanat", ["tr-kultur"])]
+                 ("Yapay zekâ", ["yz"]), ("Teknoloji", ["teknoloji"]), ("Spor", ["spor"]), ("Beşiktaş", ["besiktas"]),
+                 ("Kültür ve sanat", ["tr-kultur"]), ("Kripto", ["kripto"])]
 
 class Stop(Exception):
     """Ücretsiz sınır doldu ya da anahtar çalışmıyor: bu çalışmada dur."""
@@ -367,28 +368,31 @@ def summaries(pool, scores, details):
 
 # ---------- 3) Günün Özeti ----------
 DIGEST_RULES = (
-    "Aşağıdaki haberlerden 'Özet Geç' tarzında, hızlı okunan bir günün özeti hazırla. Toplam {n} madde yaz; 70'i kesinlikle geçme; tek bir başlığa 15'ten fazla madde koyma. "
-    "Konu başlıkları sırayla: Gündem, Siyaset, Ekonomi, Dünya, Spor, Beşiktaş, Teknoloji ve yapay zekâ, Kültür ve sanat. Haberi olan her başlıktan madde koy; haberi olmayan başlığı atla. "
-    "Her madde TEK, KISA ve basit bir cümle olsun (en fazla 15 kelime); ayrıntıya girme, sadece ne olduğunu söyle "
-    "(örnek: 'Benzine 3 lira zam geldi.' / 'Merkez Bankası faizi yüzde 37'de sabit tuttu.'). Alt madde yazma; b her zaman boş dizi olsun. "
-    "Aynı olayı iki kez yazma. Tarafsız ol, yorum ekleme, verilen metinde olmayan bilgi ekleme; kişi, unvan ve parti adlarını sadece metindeki gibi yaz. "
-    "Sadece JSON döndür: {{\"sections\":[{{\"title\":\"Gündem\",\"items\":[{{\"t\":\"...\",\"b\":[]}}]}}]}}")
+    "Aşağıda Pan News'te yayınlanan haberler konu başlıklarına göre sıralı. Bunlardan 'Özet Geç' tarzında bir günün özeti hazırla: okuyan, Pan News'in neredeyse tamamını okumuş olsun. "
+    "Listedeki HER farklı haberi bir madde olarak yaz; sadece aynı olayı anlatan haberleri tek maddede birleştir. Madde sayısını kısma, önemsiz diye haber atlama. "
+    "Başlıkları verilen sırayla ve verilen adlarla kullan; haberi olmayan başlığı atla. "
+    "Her madde iki parçadır: t = kısa başlık (en fazla 8 kelime), d = tek kısa açıklama cümlesi (en fazla 20 kelime). "
+    "Açıklama sığ olmasın: kim, nerede, ne kadar, ne sonuç gibi asıl bilgiyi versin "
+    "(örnek: t='Benzine zam', d='Benzinin litresine bu geceden itibaren 3 lira zam geldi; İstanbul'da litre 52 lira oldu.' / "
+    "t='Suç örgütüne operasyon', d='İstanbul merkezli Daltonlar çetesine 12 ilde operasyon yapıldı, 39 kişi gözaltına alındı.'). "
+    "Tarafsız ol, yorum ekleme, verilen metinde olmayan bilgi ekleme; kişi, unvan ve parti adlarını sadece metindeki gibi yaz. "
+    "Sadece JSON döndür: {\"sections\":[{\"title\":\"Gündem\",\"items\":[{\"t\":\"...\",\"d\":\"...\"}]}]}")
 
 def digest(pool, scores, details, mode):
     if mode == "aksam":
         day = TODAY if NOW.hour >= 4 else (NOW.date() - dt.timedelta(days=1)).isoformat()
         start = dt.datetime.fromisoformat(day + "T00:00:00+03:00").timestamp()
         end = start + 86400
-        label, tm, n = "Günün tamamı", "23:30", "50-70"
+        label = "Günün tamamı"
     else:
         day = TODAY
-        start = dt.datetime.fromisoformat((NOW.date() - dt.timedelta(days=1)).isoformat() + "T22:00:00+03:00").timestamp()
+        start = NOW.timestamp() - 86400
         end = NOW.timestamp() + 60
-        label, tm, n = "Gece neler oldu", "09:00", "40-60 (gece az haber varsa daha az)"
+        label = "Son 24 saat"
     group_of = {s: g for g, secs in DIGEST_GROUPS for s in secs}
     cand = [k for k, v in pool.items() if start <= v["ts"] < end and want(v, scores.get(k)) and detail_of(details.get(k)).get("text")]
     cand.sort(key=lambda k: (-scores[k]["p"], -pool[k]["ts"]))
-    cand = cand[:130]
+    cand = cand[:260]
     if len(cand) < 5:
         print("Özet için yeterli haber yok."); return False
     lines = []
@@ -396,26 +400,30 @@ def digest(pool, scores, details, mode):
         ks = [k for k in cand if group_of.get(sec_of(pool[k], scores.get(k))) == g]
         if ks:
             lines.append(f"## {g}")
-            lines += [f"- {detail_of(details[k]).get('title') or pool[k]['title']}: {detail_of(details[k])['text'][:350]}" for k in ks]
-    res = ask(DIGEST_RULES.format(n=n) + "\n\n" + "\n".join(lines), tokens=16000)
+            lines += [f"- {detail_of(details[k]).get('title') or pool[k]['title']}: {detail_of(details[k])['text'][:300]}" for k in ks]
+    res = None
+    for chunk in (lines,):
+        res = ask(DIGEST_RULES + "\n\n" + "\n".join(chunk), tokens=60000)
     if not isinstance(res, dict) or not res.get("sections"):
         print("Özet cevabı yarım geldi, daha kısa metinle yeniden deneniyor.")
-        short = [ln if ln.startswith("##") else ln[:260] for ln in lines][:75]
-        res = ask(DIGEST_RULES.format(n=n) + "\n\n" + "\n".join(short), tokens=16000)
+        short = [ln if ln.startswith("##") else ln[:200] for ln in lines]
+        res = ask(DIGEST_RULES + "\n\n" + "\n".join(short), tokens=60000)
     if not isinstance(res, dict) or not res.get("sections"):
         return False
+    order = [g for g, _ in DIGEST_GROUPS]
     secs = []
     for s in res["sections"]:
         its = []
         for i in s.get("items", []):
-            t = tidy(str(i.get("t", "")))[0] if isinstance(i, dict) else str(i)
-            b = [tidy(str(x))[0] for x in (i.get("b") or [])][:3] if isinstance(i, dict) else []
+            if not isinstance(i, dict):
+                continue
+            t = tidy(str(i.get("t", "")))[0]
+            d = tidy(str(i.get("d", "")))[0]
             if t:
-                its.append({"t": t, "b": [x for x in b if x]})
+                its.append({"t": t, "d": d})
         if its:
             secs.append({"title": str(s.get("title", "")), "items": its})
-    while sum(len(s["items"]) for s in secs) > 70:  # en fazla 70 madde: en kalabalık başlığın sonundan kırp
-        max(secs, key=lambda s: len(s["items"]))["items"].pop()
+    secs.sort(key=lambda x: order.index(x["title"]) if x["title"] in order else 99)
     out = {"date": day, "time": NOW.strftime("%H:%M"), "label": label, "at": NOW.isoformat(timespec="minutes"), "sections": secs}
     save(DATA / f"digest-{day}.json", out)
     print(f"Günün Özeti ({label}): {sum(len(s['items']) for s in secs)} madde")
@@ -430,10 +438,11 @@ def main(mode):
     details = load(DATA / "detail-cache.json", {})
     try:
         MODEL = pick_model(); print("Model:", MODEL)
-        print("Puanlanan haber:", score(pool, scores))
-        print("Yazılan özet:", summaries(pool, scores, details))
-        if mode in ("sabah", "aksam"):
-            digest(pool, scores, details, mode)
+        if mode != "ozet":
+            print("Puanlanan haber:", score(pool, scores))
+            print("Yazılan özet:", summaries(pool, scores, details))
+        if mode in ("sabah", "aksam", "ozet"):
+            digest(pool, scores, details, "sabah" if mode == "ozet" else mode)
     except Stop as e:
         print("Durduruldu:", e)
     print(f"Bu çalışmada Gemini isteği: {USED} · bugün toplam: {load(DATA / 'gemini-usage.json', {}).get(TODAY, 0)}")

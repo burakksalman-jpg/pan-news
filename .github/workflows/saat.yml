@@ -1,0 +1,31 @@
+name: Saat
+
+# GitHub'ın zamanlayıcısı saatleri sık sık atladığı için işleri bu iş tetikler:
+# saat başı haber toplama ve 08:41, 12:41, 17:41, 23:06'da Gemini.
+# Yaklaşık 5,5 saat çalışır, sonra kendini yeniden başlatır. Aşağıdaki zamanlayıcı yedek:
+# zincir koparsa yeniden başlatır. Açık depoda ücretsizdir; Claude kullanılmaz.
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: saat
+  cancel-in-progress: false
+
+jobs:
+  saat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/saat.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

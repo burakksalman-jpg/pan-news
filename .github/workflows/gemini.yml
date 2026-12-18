@@ -3,15 +3,11 @@ name: Özetler (Gemini, ücretsiz)
 # Türkiye saatiyle 09:00, 13:00, 18:00 ve 23:30'da hazır olsun diye biraz önce başlar.
 # GitHub bazen birkaç dakika geç başlatabilir.
 on:
-  schedule:
-    - cron: "41 5 * * *"    # 08:41 → sabah (gece olanların özeti)
-    - cron: "41 9 * * *"    # 12:41
-    - cron: "41 14 * * *"   # 17:41
-    - cron: "6 20 * * *"    # 23:06 → akşam (günün tamamının özeti)
+  # Zamanlamayı "Saat" işi yapıyor (08:41, 12:41, 17:41, 23:06); GitHub zamanlayıcısı güvenilir değil.
   workflow_dispatch:
     inputs:
       mode:
-        description: "sabah / ara / aksam"
+        description: "sabah / ara / aksam / ozet (sadece Günün Özeti)"
         default: "ara"
       max_sum:
         description: "Bu çalışmada en fazla kaç özet yazılsın"

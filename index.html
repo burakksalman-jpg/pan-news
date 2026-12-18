@@ -77,6 +77,13 @@ header{background:var(--or);color:var(--beige);padding:calc(env(safe-area-inset-
 .list{padding:14px 16px 40px;max-width:760px;margin:0 auto;display:grid;gap:12px}
 .item{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:16px;padding:16px;overflow:hidden}
 .item .ph{display:block;width:calc(100% + 32px);margin:-16px -16px 14px;aspect-ratio:16/9;object-fit:cover;background:var(--line)}
+.dgl .dh{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:0;text-align:left;color:var(--c);font:inherit;cursor:pointer}
+.dgl .dh span{flex:1;font-size:19px;font-weight:700}
+.dgl .dh small{color:var(--soft);font-size:13px;font-weight:600}
+.dgl .dh .ar{flex:none;width:40px;height:40px;border-radius:50%;background:var(--or);color:#fff;display:flex;align-items:center;justify-content:center;transition:transform .2s}
+.dgl .dsec.open .dh .ar{transform:rotate(180deg)}
+.dgl .db{display:none;margin:14px 0 0}.dgl .dsec.open .db{display:block}
+.dgl li b{font-weight:700}.dgl .dd{display:block;color:var(--soft);font-size:15px;margin-top:2px}
 .dgl ul{margin:0;padding-left:20px}.dgl li{margin:0 0 10px}.dgl ul.sub{margin:6px 0 2px;padding-left:18px;color:var(--soft);font-size:15px}.dgl ul.sub li{margin:0 0 4px;list-style:"– "}
 .item h4{margin:0 0 8px;font-size:19px;line-height:1.28;font-weight:700}
 .item p{margin:0 0 12px}
@@ -172,7 +179,7 @@ const drawTicker=()=>{
 const drawHome=()=>{drawTicker();
   const W=D.weather;$('wx').innerHTML=W?`<a href="${ACCU}" target="_blank" rel="noopener noreferrer" aria-label="İstanbul hava durumu, AccuWeather'da aç"><strong>${esc(W.temp)}</strong>${esc(W.desc)}<br>${esc(W.range||'')} ›</a>`:'';
   let h='';const g=D.digest;
-  if(g?.sections?.length){const nd=g.sections.reduce((n,s)=>n+(s.items||[]).length,0);h+=`<button class="tile wide dg" data-s="ozet" style="--c:#9E3F17"><span class="g">${esc(dayName(g.date||cur,true))} · ${esc(g.time||'')} · ${esc(g.label||'')} · ${nd} madde</span><h3>Günün Özeti</h3><p>Günün en önemli haberleri, kısa kısa</p></button>`}
+  if(g?.sections?.length){const nd=g.sections.reduce((n,s)=>n+(s.items||[]).length,0);h+=`<button class="tile wide dg" data-s="ozet" style="--c:#9E3F17"><span class="g">${esc(dayName(g.date||cur,true))} · ${esc(g.time||'')} · ${esc(g.label||'')} · ${nd} madde</span><h3>Günün Özeti</h3><p>Günün bütün haberleri, kısa kısa</p></button>`}
   else h+=`<button class="tile wide dg none" data-s="" style="--c:#9E3F17"><h3>Günün Özeti</h3><p>Özet sabah 09:00'da ve akşam 23:30'da hazırlanır.</p></button>`;
   const b=bjk();
   h+=`<div class="grid">${TREE.map(t=>t.id==='sporlar'&&b&&b.next?tile(t.id,t.title,t.c,count(t),{title:'Sıradaki: '+b.next.home+' – '+b.next.away+' · '+trDay(b.next.ts)+' '+b.next.time},t.kids.length+' başlık',false):tile(t.id,t.title,t.c,count(t),first(t),t.kids?t.kids.length+' başlık':'',false)).join('')}</div>`;
@@ -213,8 +220,8 @@ const openLeaf=L=>{
 };
 const view=()=>{$('home').hidden=true;document.querySelector('header').hidden=true;$('sec').hidden=false;scrollTo(0,0)};
 const show=()=>{$('sec').hidden=true;$('home').hidden=false;document.querySelector('header').hidden=false};
-const dgi=i=>typeof i==='string'?`<li>${esc(i)}</li>`:`<li>${esc(i.t)}${(i.b||[]).length?`<ul class="sub">${i.b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</li>`;
-const openDigest=()=>{const g=D.digest;$('sec').innerHTML=head('#9E3F17','Günün Özeti',dayName(g.date||cur,true)+' · '+(g.time||'')+(g.label?' · '+g.label:''),'')+`<div class="list dgl">${g.sections.map(x=>`<section class="item" style="--c:#E2622B"><h4>${esc(x.title)}</h4><ul>${(x.items||[]).map(dgi).join('')}</ul></section>`).join('')}</div>`;view()};
+const dgi=i=>typeof i==='string'?`<li>${esc(i)}</li>`:`<li><b>${esc(i.t)}</b>${i.d?`<span class="dd">${esc(i.d)}</span>`:''}${(i.b||[]).length?`<ul class="sub">${i.b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</li>`;
+const openDigest=()=>{const g=D.digest;$('sec').innerHTML=head('#9E3F17','Günün Özeti',dayName(g.date||cur,true)+' · '+(g.time||'')+(g.label?' · '+g.label:''),'')+`<div class="list dgl">${g.sections.map(x=>`<section class="item dsec" style="--c:#E2622B"><button class="dh" type="button" aria-expanded="false"><span>${esc(x.title)}</span><small>${(x.items||[]).length} madde</small><i class="ar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></i></button><ul class="db">${(x.items||[]).map(dgi).join('')}</ul></section>`).join('')}</div>`;view()};
 const route=()=>{const id=location.hash.slice(1);if(!id||!D)return show();if(id==='ozet'&&D.digest)return openDigest();const g=TREE.find(t=>t.id===id&&t.kids);if(g)return openGroup(g);if(LEAF[id])return openLeaf(LEAF[id]);show()};
 const pick=async iso=>{cur=iso;drawDays();$('note').hidden=true;try{D=await load(iso)}catch(e){if(iso==='son24'&&DAYS.length)return pick(DAYS[DAYS.length-1]);D={status:'error',sections:{}}}drawHome();route()};
 $('days').addEventListener('click',e=>{const b=e.target.closest('button');if(b){if(location.hash)history.replaceState(null,'',location.pathname);pick(b.dataset.d)}});
@@ -235,6 +242,8 @@ const brief=a=>{const t=(a.detail||a.summary||'').replace(/\s+/g,' ').trim();con
 document.addEventListener('click',e=>{const b=e.target.closest('.shb');if(b){const a=SH[+b.dataset.sh];if(a)share(a.title,a.title+'\n\n'+brief(a)+'\n\nPAN news\'te oku:');return}if(e.target.closest('#shr'))share('PAN news','PAN news · günlük haber bülteni');});
 
 document.addEventListener('click',e=>{if(e.target.closest('a,.shb'))return;const it=e.target.closest('.item.cl');if(!it)return;if(it.classList.contains('open')&&!e.target.closest('.ar,.hd'))return;const o=it.classList.toggle('open');const b=it.querySelector('.ar');if(b)b.setAttribute('aria-expanded',o);const ph=it.querySelector('.bd .ph[data-src]');if(o&&ph){ph.src=ph.dataset.src;ph.removeAttribute('data-src')}if(!o&&it.getBoundingClientRect().top<0)it.scrollIntoView({block:'start'})});
+
+document.addEventListener('click',e=>{const h=e.target.closest('.dgl .dh');if(!h)return;const sct=h.closest('.dsec');const o=sct.classList.toggle('open');h.setAttribute('aria-expanded',o)});
 </script>
 </body>
 </html>
