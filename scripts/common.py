@@ -6,7 +6,7 @@ DATA = ROOT / "data"
 TZ = dt.timezone(dt.timedelta(hours=3))  # Türkiye
 
 # Bir haberin bölümde gösterilmesi için gereken en düşük önem puanı (1-10)
-MIN_SCORE = {"besiktas": 5}
+MIN_SCORE = {"besiktas": 6, "kripto": 8}
 DEFAULT_MIN = 7
 
 SECTIONS = ["tr-gundem", "tr-siyaset", "tr-ekonomi", "tr-kultur", "kuzey-amerika", "guney-amerika", "avrupa", "ortadogu", "asya",

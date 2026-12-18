@@ -13,31 +13,81 @@ CAP = 30  # bir bölümde bir günde en fazla haber
 UA = "Mozilla/5.0 (compatible; PAN-news-reader/1.0)"
 
 # kaynak adı, adres, tür. tür: tr (Türkiye gündemi), world (Türkçe dünya), eco, tech, sport, en:<bölge> (çeviri bekler)
+# kaynak adı, adres, tür. tür: tr (Türkçe gündem), world (Türkçe dünya), eco, tech, sport, en:<bölüm> (yabancı dil, çevrilir).
+# Bölüm burada sadece ilk tahmindir; asıl bölümü Gemini haberin içeriğine bakarak seçer.
+# Kural: sayfası açılmayan ve hükümet yanlısı kaynak eklenmez (bkz. KURALLAR.md).
 FEEDS = [
-    ("Medyascope", "https://medyascope.tv/feed/", "tr"),
-        ("Sözcü", "https://www.sozcu.com.tr/feeds-rss-category-sozcu", "tr"),
+    # Türkçe bağımsız ve muhalif
+    ("Sözcü", "https://www.sozcu.com.tr/feeds-rss-category-sozcu", "tr"),
     ("Cumhuriyet", "https://www.cumhuriyet.com.tr/rss/son_dakika.xml", "tr"),
     ("BirGün", "https://www.birgun.net/rss/home", "tr"),
     ("bianet", "https://bianet.org/rss/bianet", "tr"),
+    ("Evrensel", "https://www.evrensel.net/rss/haber.xml", "tr"),
+    ("Diken", "https://www.diken.com.tr/feed/", "tr"),
+    ("Karar", "https://www.karar.com/service/rss.php", "tr"),
+    ("Serbestiyet", "https://serbestiyet.com/feed/", "tr"),
+    ("Kısa Dalga", "https://kisadalga.net/rss", "tr"),
+    ("Kronos", "https://kronos34.news/feed/", "tr"),
+    ("Independent Türkçe", "https://www.indyturk.com/rss.xml", "tr"),
+    ("Cumhuriyet Kültür", "https://www.cumhuriyet.com.tr/rss/kultur-sanat.xml", "tr"),
+    # Türkçe yayın yapan uluslararası kurumlar (DW Almanya'dan yayın yapar)
     ("BBC Türkçe", "https://feeds.bbci.co.uk/turkce/rss.xml", "world"),
     ("DW Türkçe", "https://rss.dw.com/rdf/rss-tur-all", "world"),
     ("Euronews Türkçe", "https://tr.euronews.com/rss", "world"),
+    # ekonomi
     ("Bloomberg HT", "https://www.bloomberght.com/rss", "eco"),
-    ("Webtekno", "https://www.webtekno.com/rss.xml", "tech"),
-    ("ShiftDelete", "https://shiftdelete.net/feed", "tech"),
+    ("BBC News", "https://feeds.bbci.co.uk/news/business/rss.xml", "en:ekonomi"),
+    ("CNBC", "https://www.cnbc.com/id/100727362/device/rss/rss.html", "en:ekonomi"),
+    ("The Guardian", "https://www.theguardian.com/business/rss", "en:ekonomi"),
+    # spor
     ("Sözcü Spor", "https://www.sozcu.com.tr/feeds-rss-category-spor", "sport"),
+    ("BBC Sport", "https://feeds.bbci.co.uk/sport/football/rss.xml", "en:spor"),
+    # teknoloji
+    ("Webtekno", "https://www.webtekno.com/rss.xml", "tech"),
+    ("Teknoblog", "https://www.teknoblog.com/feed/", "tech"),
+    ("LOG", "https://www.log.com.tr/feed/", "tech"),
+    ("The Verge", "https://www.theverge.com/rss/index.xml", "en:teknoloji"),
+    ("TechCrunch", "https://techcrunch.com/feed/", "en:teknoloji"),
+    ("Ars Technica", "https://feeds.arstechnica.com/arstechnica/index", "en:teknoloji"),
+    # yapay zekâ: şirketlerin kendi duyuruları ve uzman yayınlar
+    ("OpenAI", "https://openai.com/news/rss.xml", "en:yz"),
+    ("Anthropic", "https://news.google.com/rss/search?q=site:anthropic.com/news&hl=en-US&gl=US&ceid=US:en", "en:yz"),
+    ("Google", "https://blog.google/technology/ai/rss/", "en:yz"),
+    ("Google DeepMind", "https://news.google.com/rss/search?q=site:deepmind.google&hl=en-US&gl=US&ceid=US:en", "en:yz"),
+    ("MIT Technology Review", "https://www.technologyreview.com/topic/artificial-intelligence/feed", "en:yz"),
+    ("The Verge", "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", "en:yz"),
+    # dünya
     ("BBC News", "https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml", "en:kuzey-amerika"),
     ("BBC News", "https://feeds.bbci.co.uk/news/world/latin_america/rss.xml", "en:guney-amerika"),
     ("BBC News", "https://feeds.bbci.co.uk/news/world/europe/rss.xml", "en:avrupa"),
     ("BBC News", "https://feeds.bbci.co.uk/news/world/middle_east/rss.xml", "en:ortadogu"),
     ("BBC News", "https://feeds.bbci.co.uk/news/world/asia/rss.xml", "en:asya"),
     ("BBC News", "https://feeds.bbci.co.uk/news/world/africa/rss.xml", "en:afrika"),
-    ("Antara", "https://en.antaranews.com/rss/news.xml", "en:endonezya"),
-    ("The Jakarta Post", "https://news.google.com/rss/search?q=site:thejakartapost.com+when:2d&hl=en-ID&gl=ID&ceid=ID:en", "en:endonezya"),
-    ("Tempo English", "https://news.google.com/rss/search?q=site:en.tempo.co+when:2d&hl=en-ID&gl=ID&ceid=ID:en", "en:endonezya"),
-    ("The Bali Times", "https://www.thebalitimes.com/feed/", "en:endonezya"),
+    ("The Guardian", "https://www.theguardian.com/world/americas/rss", "en:kuzey-amerika"),
+    ("The Guardian", "https://www.theguardian.com/world/europe-news/rss", "en:avrupa"),
+    ("The Guardian", "https://www.theguardian.com/world/middleeast/rss", "en:ortadogu"),
+    ("The Guardian", "https://www.theguardian.com/world/asia/rss", "en:asya"),
+    ("The Guardian", "https://www.theguardian.com/world/africa/rss", "en:afrika"),
+    ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml", "en:ortadogu"),
+    ("NPR", "https://feeds.npr.org/1004/rss.xml", "en:kuzey-amerika"),
+    ("Politico Europe", "https://www.politico.eu/feed/", "en:avrupa"),
+    ("CNA", "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6511", "en:asya"),
+    ("Buenos Aires Times", "https://www.batimes.com.ar/feed", "en:guney-amerika"),
     ("MercoPress", "https://en.mercopress.com/rss", "en:guney-amerika"),
+    # Endonezya ve Bali
+    ("The Jakarta Post", "https://news.google.com/rss/search?q=site:thejakartapost.com+when:2d&hl=en-ID&gl=ID&ceid=ID:en", "en:endonezya"),
+    ("CNN Indonesia", "https://www.cnnindonesia.com/nasional/rss", "en:endonezya"),
+    ("BBC Indonesia", "https://feeds.bbci.co.uk/indonesia/rss.xml", "en:endonezya"),
+    ("The Guardian", "https://www.theguardian.com/world/indonesia/rss", "en:endonezya"),
+    ("The Bali Times", "https://www.thebalitimes.com/feed/", "en:endonezya"),
+    # kripto (az)
+    ("Cointelegraph", "https://cointelegraph.com/rss", "en:kripto"),
+    ("Decrypt", "https://decrypt.co/feed", "en:kripto"),
 ]
+
+# Hükümet yanlısı kaynaklar: hiçbir yoldan (ör. Google Haberler) gelmesin
+BLOCKED = re.compile(r"(hurriyet|milliyet|posta\.com|fanatik|cnnturk|sabah\.com|takvim|ahaber|atv\.com|aspor|fotomac|yenisafak|turkiyegazetesi|"
+                     r"iha\.com|aksam\.com|haberturk|ntv\.com|ntvspor|trthaber|trt\.net|aa\.com\.tr|yeniakit|star\.com\.tr)", re.I)
 
 EXACT = {"bali", "rio", "fas", "mali", "çad", "gana", "peru", "papa", "fed", "ons", "kongo", "nijer", "irak", "iran", "umman", "kore", "çin", "abd", "ab", "nato", "gpt", "btc", "coin", "film", "caz", "sahne", "zam", "kira", "altın", "euro", "dolar", "türk", "akp", "chp", "mhp", "bist"}
 
@@ -144,7 +194,7 @@ def classify(kind, title, summary, link):
         r = region_of(text)
         if r:
             return r
-        return "tr-gundem" if TURKEY.search(text) else None
+        return "tr-gundem" if TURKEY.search(text) else "avrupa"  # asıl bölümü Gemini seçer
     if kind == "tr":
         if AI.search(text):
             return "yz"
@@ -217,6 +267,8 @@ def main():
             if not link.startswith("http"):
                 continue
             link = link.replace("http://", "https://", 1)
+            if BLOCKED.search(link):
+                continue
             t = when(e)
             day = t.date().isoformat()
             if day not in keep:
@@ -262,10 +314,12 @@ def main():
                 it["bali"] = True
             pool[link] = it
 
-    pool = {k: v for k, v in pool.items() if v.get("day") in keep and not is_light(v["title"], v["url"])}
+    names = {n for n, _, _ in FEEDS}
+    pool = {k: v for k, v in pool.items() if v.get("day") in keep and not is_light(v["title"], v["url"])
+            and v.get("source", "").replace(" (çeviri)", "") in names and not BLOCKED.search(v.get("real") or k)}
 
     # Gösterilecekler: Gemini'nin önemli bulduğu, tekrar olmayan ve tam özeti yazılmış haberler
-    days = {d: {"date": d, "sections": {}} for d in keep}
+    shown = []
     for k, v in pool.items():
         s = scores.get(k)
         dd = detail_of(details.get(k))
@@ -282,32 +336,55 @@ def main():
             it["img"] = v["img"]
         if bali:
             it["bali"] = True
-        days[v["day"]]["sections"].setdefault(sec, []).append(it)
+        shown.append((v["day"], sec, it))
+
+    def arrange(sections):
+        for sec, items in sections.items():
+            if sec == "endonezya":
+                items.sort(key=lambda i: (bool(i.get("bali")), i["ts"]), reverse=True)  # Bali en üstte
+            else:
+                items.sort(key=lambda i: i["ts"], reverse=True)
+            if sec == "kripto":  # kripto az olsun: en önemli 4 haber
+                sections[sec] = sorted(sorted(items, key=lambda i: -i["p"])[:4], key=lambda i: -i["ts"])
+        return sections
 
     w = weather()
     for f in DATA.glob("20??-??-??.json"):
         if f.stem not in keep:
             f.unlink()
-    for day, d in days.items():
-        for sec, items in d["sections"].items():
-            if sec == "endonezya":
-                items.sort(key=lambda i: (bool(i.get("bali")), i["ts"]), reverse=True)  # Bali en üstte
-            else:
-                items.sort(key=lambda i: i["ts"], reverse=True)
-        d["updated"] = NOW.strftime("%H:%M")
-        if day == NOW.date().isoformat() and w:
-            d["weather"] = w
-        dg = load(DATA / f"digest-{day}.json", None)
-        if dg:
-            d["digest"] = dg
-        hl = load(DATA / f"highlights-{day}.json", None)
-        if hl:
-            d["highlights"] = hl.get("items", [])
-        save(DATA / f"{day}.json", d)
     for pre in ("highlights-", "digest-"):
         for f in DATA.glob(pre + "*.json"):
-            if f.stem.replace(pre, "") not in keep:
+            if pre == "highlights-" or f.stem.replace(pre, "") not in keep:
                 f.unlink()
+    digests = {d: load(DATA / f"digest-{d}.json", None) for d in keep}
+    latest = max((g for g in digests.values() if g), key=lambda g: g.get("at", ""), default=None)
+    stamp = NOW.strftime("%H:%M")
+
+    for day in sorted(keep):
+        d = {"date": day, "sections": {}, "updated": stamp}
+        for dday, sec, it in shown:
+            if dday == day:
+                d["sections"].setdefault(sec, []).append(dict(it))
+        arrange(d["sections"])
+        if day == NOW.date().isoformat() and w:
+            d["weather"] = w
+        if digests.get(day):
+            d["digest"] = digests[day]
+        save(DATA / f"{day}.json", d)
+
+    # Son 24 saat: site her saatte dolu açılsın
+    cut = NOW.timestamp() - 86400
+    last = {"date": "son24", "sections": {}, "updated": stamp}
+    for dday, sec, it in shown:
+        if it["ts"] >= cut:
+            last["sections"].setdefault(sec, []).append(dict(it))
+    arrange(last["sections"])
+    if w:
+        last["weather"] = w
+    if latest:
+        last["digest"] = latest
+    save(DATA / "son24.json", last)
+    save(ROOT / "days.json", {"days": sorted(keep), "updated": NOW.isoformat(timespec="minutes")})
 
     save(DATA / "pool.json", pool)
     save(DATA / "score-cache.json", {k: v for k, v in scores.items() if k in pool})
@@ -316,7 +393,6 @@ def main():
     save(DATA / "detail-fail.json", {k: v for k, v in fails.items() if k in pool})
     for old in ("en-queue.json", "tr-cache.json"):
         (DATA / old).unlink(missing_ok=True)
-    save(ROOT / "days.json", {"days": sorted(d for d in days if days[d]["sections"] or d == NOW.date().isoformat()), "updated": NOW.isoformat(timespec="minutes")})
     save(DATA / "status.json", {"at": NOW.isoformat(timespec="minutes"), "feeds": status})
 
 if __name__ == "__main__":

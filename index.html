@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>PAN news</title>
-<meta name="claude:search" content="Kişisel günlük haber bülteni. Üstte son üç günün tarih düğmeleri, altında renkli konu kartları var; bir karta dokununca o konunun haberleri açılır. Her haberin altında kaynağına giden bir düğme bulunur. Turuncu başlıklı, bej logolu, renkli bir haber uygulaması gibi görünür.">
+<meta name="claude:search" content="Kişisel günlük haber bülteni. Üstte son 24 saat ve son üç günün tarih düğmeleri, en üstte Günün Özeti kartı, altında renkli konu kartları var; bir karta dokununca o konunun haberleri açılır. Her haberin altında kaynağına giden bir düğme bulunur. Turuncu başlıklı, bej logolu, renkli bir haber uygulaması gibi görünür.">
 <meta name="theme-color" content="#E2622B">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
@@ -46,21 +46,13 @@ header{background:var(--or);color:var(--beige);padding:calc(env(safe-area-inset-
 </header>
 
 <style>
-.hl{margin:18px 0 6px;background:var(--card);border-radius:20px;padding:16px 18px;border:1px solid var(--line)}
-.hl h2,.lbl{font-size:13px;font-weight:700;color:var(--or);margin:0 0 8px}
-.hl ol{margin:0;padding-left:20px;font-size:17px;line-height:1.4;font-weight:600}
-.hl li+li{margin-top:8px}
-.mk{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
-.mk div{flex:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
-.mk small{display:block;font-size:13px;color:var(--soft)}
-.mk strong{font-size:18px;font-weight:700;font-feature-settings:"tnum"}
-.mk em{font-style:normal;font-size:13px;margin-left:6px;font-weight:600}
-.up{color:#1E8E4E}.dn{color:#D23A2A}
+.lbl{font-size:13px;font-weight:700;color:var(--or);margin:0 0 8px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 30px}
 .tile{position:relative;text-align:start;border:0;border-radius:20px;padding:16px 14px 14px;background:var(--c);color:#fff;min-height:128px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
 .tile .g{font-size:12px;font-weight:600;opacity:.85}
 .tile h3{margin:0;font-size:21px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
 .tile p{margin:auto 0 0;font-size:13px;line-height:1.35;opacity:.92;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile.none{opacity:.62}
 .tile .n{position:absolute;top:12px;right:12px;font-size:13px;font-weight:700;background:rgba(255,255,255,.22);border-radius:999px;padding:2px 9px}
 .tile.wide{grid-column:span 2;min-height:110px}
 .tile:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
@@ -80,8 +72,6 @@ header{background:var(--or);color:var(--beige);padding:calc(env(safe-area-inset-
 .item h4{margin:0 0 8px;font-size:19px;line-height:1.28;font-weight:700}
 .item p{margin:0 0 12px}
 .dg{margin-top:14px;min-height:96px;width:100%}
-.dgl ul{margin:0;padding-left:18px}.dgl li{margin:0 0 8px;line-height:1.45}
-.more{margin-top:6px}.more summary{cursor:pointer;font-weight:700;padding:14px 4px;color:var(--soft);list-style:none}.more summary::before{content:'▸ '}.more[open] summary::before{content:'▾ '}.more .item{margin-bottom:12px}
 .item .by{font-size:12px;color:var(--soft);margin-top:-4px}
 .src{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:14px;font-weight:600;color:var(--c);border:1.5px solid var(--c);border-radius:999px;padding:8px 14px;min-height:40px}
 .src small{font-weight:500;color:var(--soft)}
@@ -105,45 +95,41 @@ const LEAF={};TREE.forEach(t=>{if(t.kids)t.kids.forEach(([id,title,c])=>LEAF[id]
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safe=u=>/^https:\/\//i.test(u||'')?esc(u):'';
 const $=i=>document.getElementById(i);
-const dayName=(iso,short)=>{const [y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('tr-TR',short?{day:'numeric',month:'long'}:{weekday:'long',day:'numeric',month:'long'})};
+const dayName=(iso,short)=>{if(iso==='son24')return 'Son 24 saat';const [y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('tr-TR',short?{day:'numeric',month:'long'}:{weekday:'long',day:'numeric',month:'long'})};
 const todayIso=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
 let DAYS=[],D=null,cur=null;
 const items=id=>(D&&D.sections&&D.sections[id])||[];
 const count=t=>t.kids?t.kids.reduce((n,[id])=>n+items(id).length,0):items(t.id).length;
-const top=id=>items(id).find(a=>a.detail)||items(id)[0];
-const first=t=>{if(!t.kids)return top(t.id);let b=null;t.kids.forEach(([id])=>{const x=top(id);if(x&&(!b||(x.detail&&!b.detail)||(!!x.detail===!!b.detail&&x.ts>b.ts)))b=x});return b};
+const top=id=>items(id)[0];
+const first=t=>{if(!t.kids)return top(t.id);let b=null;t.kids.forEach(([id])=>{const x=top(id);if(x&&(!b||x.ts>b.ts))b=x});return b};
 const load=async iso=>{if(window.PAN_DATA)return window.PAN_DATA.days[iso];const r=await fetch('data/'+iso+'.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r.json()};
-const drawDays=()=>{$('days').innerHTML=DAYS.map(iso=>`<button data-d="${esc(iso)}" aria-pressed="${iso===cur}">${iso===todayIso()?'Bugün · ':''}${esc(dayName(iso,true))}</button>`).join('')};
-const tile=(id,title,c,n,f,group,wide)=>`<button class="tile${wide?' wide':''}" data-s="${esc(id)}" style="--c:${c}">${group?`<span class="g">${esc(group)}</span>`:''}<h3>${esc(title)}</h3><span class="n">${n}</span><p>${f?esc(f.title):'Henüz haber yok'}</p></button>`;
+const drawDays=()=>{$('days').innerHTML=['son24',...DAYS.slice().reverse()].map(iso=>`<button data-d="${esc(iso)}" aria-pressed="${iso===cur}">${iso==='son24'?'Son 24 saat':(iso===todayIso()?'Bugün · ':'')+esc(dayName(iso,true))}</button>`).join('')};
+const tile=(id,title,c,n,f,group,wide)=>`<button class="tile${wide?' wide':''}${n?'':' none'}" data-s="${esc(id)}" style="--c:${c}">${group?`<span class="g">${esc(group)}</span>`:''}<h3>${esc(title)}</h3><span class="n">${n}</span><p>${f?esc(f.title):'Yeni haber yok'}</p></button>`;
 const drawHome=()=>{
   const W=D.weather;$('wx').innerHTML=W?`<strong>${esc(W.temp)}</strong>${esc(W.desc)}<br>${esc(W.range||'')}`:'';
-  const T=TREE.filter(t=>count(t));let h='';
-  if(D.digest?.sections?.length){const nd=D.digest.sections.reduce((n,s)=>n+(s.items||[]).length,0);h+=`<button class="tile wide dg" data-s="ozet" style="--c:#1C1714"><span class="g">${esc(D.digest.time||'')} · ${esc(D.digest.label||'')}</span><h3>Günün Özeti</h3><span class="n">${nd}</span><p>Günün en önemli haberleri, kısa kısa</p></button>`}
-  if(D.highlights?.length)h+=`<div class="hl"><h2>Günün öne çıkanları</h2><ol>${D.highlights.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`;
-  if(D.markets?.length)h+=`<div class="mk">${D.markets.map(k=>{const c=String(k.change||'');const cl=/^[-−]/.test(c)?'dn':c?'up':'';return `<div><small>${esc(k.label)}</small><strong>${esc(k.value)}</strong>${c?`<em class="${cl}">${esc(c)}</em>`:''}</div>`}).join('')}</div>`;
-  h+=T.length?`<div class="grid">${T.map((t,i)=>tile(t.id,t.title,t.c,count(t),first(t),t.kids?t.kids.length+' başlık':'',false)).join('')}</div>`:`<div class="empty">${D.status==='error'?'Bu günün haberleri yüklenemedi.':'Haberler hazırlanıyor. Biraz sonra tekrar bak.'}</div>`;
+  let h='';const g=D.digest;
+  if(g?.sections?.length){const nd=g.sections.reduce((n,s)=>n+(s.items||[]).length,0);h+=`<button class="tile wide dg" data-s="ozet" style="--c:#1C1714"><span class="g">${esc(dayName(g.date||cur,true))} · ${esc(g.time||'')} · ${esc(g.label||'')}</span><h3>Günün Özeti</h3><span class="n">${nd}</span><p>Günün en önemli haberleri, kısa kısa</p></button>`}
+  else h+=`<button class="tile wide dg none" data-s="" style="--c:#1C1714"><h3>Günün Özeti</h3><p>Özet sabah 09:00'da ve akşam 23:30'da hazırlanır.</p></button>`;
+  h+=`<div class="grid">${TREE.map(t=>tile(t.id,t.title,t.c,count(t),first(t),t.kids?t.kids.length+' başlık':'',false)).join('')}</div>`;
+  if(D.status==='error')h+='<div class="empty">Bu günün haberleri yüklenemedi.</div>';
   $('home').innerHTML=h;
-  $('foot').textContent=D.updated?`Son güncelleme ${D.updated} · Haberler saat başı toplanır; önemli haberlerin özetleri 09:00, 13:00, 18:00 ve 23:30'da yapay zekâ tarafından yazılır.`:'';
+  $('foot').textContent=D.updated?`Son güncelleme ${D.updated} · Haberler saat başı toplanır. Önemli haberler seçilip özetleri 09:00, 13:00, 18:00 ve 23:30'da yapay zekâ tarafından yazılır.`:'';
 };
 const head=(c,title,group,back)=>`<div class="sb" style="--c:${c}"><div class="w"><button class="back" data-back="${esc(back)}">‹ ${back?'Geri':'Başlıklar'}</button><p class="g">${group?esc(group):'&nbsp;'}</p><h2>${esc(title)}</h2></div></div>`;
 const openGroup=t=>{
-  const K=t.kids.filter(([id])=>items(id).length);
-  $('sec').innerHTML=head(t.c,t.title,'',"")+`<div class="w"><div class="grid">${K.length?K.map(([id,title,c],i)=>tile(id,title,c,items(id).length,top(id),'',false)).join(''):'<div class="empty">Bu gün için haber yok.</div>'}</div></div>`;
+  $('sec').innerHTML=head(t.c,t.title,dayName(cur),"")+`<div class="w"><div class="grid">${t.kids.map(([id,title,c])=>tile(id,title,c,items(id).length,top(id),'',false)).join('')}</div></div>`;
   view();
 };
 const card=a=>`<article class="item">${/^https:\/\//.test(a.img||'')?`<img class="ph" src="${esc(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<h4>${esc(a.title)}</h4>${a.detail?a.detail.split(/\n+/).filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')+`<p class="by">Yapay zekâ özeti</p>`:a.summary?`<p>${esc(a.summary)}</p>`:''}${safe(a.url)?`<a class="src" href="${safe(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.source)} ›${a.time?` <small>${esc(a.time)}</small>`:''}</a>`:`<span class="src">${esc(a.source)}</span>`}</article>`;
 const openLeaf=L=>{
-  const A=items(L.id),full=A.filter(a=>a.detail),rest=A.filter(a=>!a.detail);
-  let h=full.map(card).join('');
-  if(!full.length)h+=rest.map(card).join('');
-  else if(rest.length)h+=`<details class="more"><summary>Diğer başlıklar (${rest.length}) · kısa</summary>${rest.map(card).join('')}</details>`;
-  $('sec').innerHTML=head(L.c,L.title,L.parent?L.parent.title:'',L.parent?L.parent.id:'')+`<div class="list" style="--c:${L.c}">${h||'<div class="empty">Bu gün için haber yok.</div>'}</div>`;
+  const A=items(L.id);
+  $('sec').innerHTML=head(L.c,L.title,(L.parent?L.parent.title+' · ':'')+dayName(cur),L.parent?L.parent.id:'')+`<div class="list" style="--c:${L.c}">${A.length?A.map(card).join(''):'<div class="empty">Yeni haber yok</div>'}</div>`;
   view();
 };
 const view=()=>{$('home').hidden=true;document.querySelector('header').hidden=true;$('sec').hidden=false;scrollTo(0,0)};
 const show=()=>{$('sec').hidden=true;$('home').hidden=false;document.querySelector('header').hidden=false};
 const dgi=i=>typeof i==='string'?`<li>${esc(i)}</li>`:`<li>${esc(i.t)}${(i.b||[]).length?`<ul class="sub">${i.b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</li>`;
-const openDigest=()=>{const g=D.digest;$('sec').innerHTML=head('#1C1714','Günün Özeti',dayName(cur)+(g.label?' · '+g.label:''),'')+`<div class="list dgl">${g.sections.map(x=>`<section class="item" style="--c:#E2622B"><h4>${esc(x.title)}</h4><ul>${(x.items||[]).map(dgi).join('')}</ul></section>`).join('')}</div>`;view()};
+const openDigest=()=>{const g=D.digest;$('sec').innerHTML=head('#1C1714','Günün Özeti',dayName(g.date||cur,true)+' · '+(g.time||'')+(g.label?' · '+g.label:''),'')+`<div class="list dgl">${g.sections.map(x=>`<section class="item" style="--c:#E2622B"><h4>${esc(x.title)}</h4><ul>${(x.items||[]).map(dgi).join('')}</ul></section>`).join('')}</div>`;view()};
 const route=()=>{const id=location.hash.slice(1);if(!id||!D)return show();if(id==='ozet'&&D.digest)return openDigest();const g=TREE.find(t=>t.id===id&&t.kids);if(g)return openGroup(g);if(LEAF[id])return openLeaf(LEAF[id]);show()};
 const pick=async iso=>{cur=iso;drawDays();$('note').hidden=true;try{D=await load(iso)}catch(e){D={status:'error',sections:{}}}drawHome();route()};
 $('days').addEventListener('click',e=>{const b=e.target.closest('button');if(b){if(location.hash)history.replaceState(null,'',location.pathname);pick(b.dataset.d)}});
@@ -151,8 +137,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('.tile');if(t){lo
 addEventListener('hashchange',route);
 (async()=>{
   try{const idx=window.PAN_DATA?window.PAN_DATA.index:await (await fetch('days.json?t='+Date.now(),{cache:'no-store'})).json();DAYS=(idx.days||[]).slice(-3)}catch(e){DAYS=[]}
-  if(!DAYS.length){D={sections:{}};drawHome();return}
-  pick(DAYS[DAYS.length-1]);
+  pick('son24');
 })();
 if('serviceWorker' in navigator&&!window.PAN_DATA)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

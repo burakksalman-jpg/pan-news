@@ -20,7 +20,7 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 PREFER = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-flash-lite-latest"]
 GAP = 6                                          # istekler arası bekleme (saniye)
 MAX_SUM = int(os.environ.get("MAX_SUM", "60"))   # bir çalışmada en fazla yazılacak özet
-SCORE_BATCH, SUM_BATCH = 50, 5
+SCORE_BATCH, SUM_BATCH = 80, 5
 
 SEC_NAME = {"tr-gundem": "Türkiye gündem", "tr-siyaset": "Türkiye siyaset", "tr-ekonomi": "Türkiye ekonomi", "tr-kultur": "Türkiye kültür",
             "kuzey-amerika": "Kuzey Amerika", "guney-amerika": "Güney Amerika", "avrupa": "Avrupa", "ortadogu": "Orta Doğu", "asya": "Asya",
@@ -97,7 +97,7 @@ def ask(prompt, tokens=2000):
         return None
 
 # ---------- 1) önem puanı ve tekrar ----------
-SCORE_V = 2
+SCORE_V = 3
 SCORE_RULES = (
     "Türkiye'de yaşayan bir okur için haber sitesi hazırlıyorsun. Ölçün şu: 'Bu haber, Özet Geç gibi günün en önemli haberlerini veren "
     "bir günlük özette yer alır mı?' Her yeni haber (N kodlu) için 1-10 arası puan ver.\n"
@@ -108,13 +108,17 @@ SCORE_RULES = (
     "milletvekili ya da parti yöneticilerinin sıradan açıklamaları ve eleştirileri, sendika ve dernek açıklamaları, sıradan resmi duyurular ve niyet açıklamaları, "
     "yerel küçük olaylar (tek ilçe kazası, küçük yangın, sıradan asayiş), magazin, tarif, maç yayın saati, küçük maç skorları, antrenman haberleri, "
     "reklam ve şirket tanıtımı, 'bilinmesi gerekenler' türü içerikler. Emin değilsen 5 ver (gösterilmez).\n"
+    "Spor: sadece büyük haberler 7+ (büyük kulüplerin önemli maç sonuçları, büyük turnuvalar, milli takım, büyük transferler, dünya sporunda çok büyük olaylar); "
+    "sıradan maç önü haberleri, oyuncu demeçleri, küçük kulüpler, alt ligler, kadro tahminleri 1-4.\n"
     "Beşiktaş: maç sonucu, transfer, sakatlık, teknik direktör ve yönetim kararı gibi gerçek gelişmeler 6 ve üzeri; hakem, yayın, antrenman 1-3.\n"
+    "Kripto: sadece piyasayı ya da düzenlemeyi derinden etkileyen çok büyük gelişmeler 8+; fiyat yorumları, coin tanıtımları, tahminler 1-3.\n"
     "Endonezya: aynı ölçü geçerli (ülke çapında önemli ya da günlük özete girecek kadar ilgi çekici olanlar 7+).\n"
     "Bölüm (s): haberin İÇERİĞİNE bakarak (kaynağına göre değil) şu kodlardan birini seç: "
     "tr-gundem (Türkiye genel), tr-siyaset (Türkiye siyaset ve yargı), tr-ekonomi (Türkiye ekonomisi), tr-kultur (Türkiye kültür-sanat), "
     "kuzey-amerika, guney-amerika, avrupa (Rusya-Ukrayna dahil), ortadogu (İran dahil), asya (Avustralya dahil), afrika, endonezya (Endonezya ve Bali), "
     "ekonomi (dünya ekonomisi ve piyasalar), besiktas, spor, teknoloji, yz (yapay zekâ), kripto.\n"
-    "Tekrar: yeni haber, listedeki önceki bir haberle (K kodlu ya da kendinden önceki N kodlu) AYNI OLAYI anlatıyorsa dup alanına o kodu yaz; değilse null.\n"
+    "Tekrar: yeni haber, listedeki önceki bir haberle (K kodlu ya da kendinden önceki N kodlu) AYNI GELİŞMEYİ anlatıyorsa (farklı kaynak, farklı dil olsa bile) "
+    "dup alanına o kodu yaz. Aynı konuda YENİ bir gelişme (yeni karar, yeni açıklama, sonuç, yeni olay) tekrar değildir; dup null olur.\n"
     "Sadece JSON dizi döndür, her N için bir öğe: [{\"n\":0,\"p\":7,\"s\":\"tr-siyaset\",\"dup\":null}]")
 
 def score(pool, scores):
@@ -333,11 +337,8 @@ def digest(pool, scores, details, mode):
             secs.append({"title": str(s.get("title", "")), "items": its})
     while sum(len(s["items"]) for s in secs) > 40:  # en fazla 40 madde: en kalabalık başlığın sonundan kırp
         max(secs, key=lambda s: len(s["items"]))["items"].pop()
-    out = {"time": tm, "label": label, "sections": secs}
+    out = {"date": day, "time": NOW.strftime("%H:%M"), "label": label, "at": NOW.isoformat(timespec="minutes"), "sections": secs}
     save(DATA / f"digest-{day}.json", out)
-    tops = [i["t"] for s in secs if s["title"] in ("Gündem", "Siyaset", "Dünya", "Ekonomi") for i in s["items"][:1]]
-    if tops:
-        save(DATA / f"highlights-{day}.json", {"items": tops[:3]})
     print(f"Günün Özeti ({label}): {sum(len(s['items']) for s in secs)} madde")
     return True
 
