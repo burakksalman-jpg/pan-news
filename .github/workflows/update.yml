@@ -36,5 +36,15 @@ jobs:
         run: |
           git config user.name "pan-news-bot"
           git config user.email "pan-news-bot@users.noreply.github.com"
-          git add -A data days.json
-          git diff --cached --quiet || (git commit -m "Haberler: $(date -u +%Y-%m-%dT%H:%MZ)" && git pull --rebase && git push)
+          for t in 1 2 3; do
+            git add -A data days.json
+            git diff --cached --quiet && break
+            git commit -q -m "Haberler: $(date -u +%Y-%m-%dT%H:%MZ)"
+            if git pull -q --rebase && git push -q; then break; fi
+            # Bu arada başka bir kayıt geldiyse: en yeni hâli al, toplamayı onun üstüne yeniden yap
+            git rebase --abort 2>/dev/null || true
+            git fetch -q origin main && git reset -q --hard origin/main
+            python scripts/markets.py || true
+            python scripts/superlig.py || true
+            python scripts/build.py
+          done

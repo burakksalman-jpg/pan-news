@@ -34,7 +34,7 @@ jobs:
       - name: Puan, özet ve Günün Özeti (Gemini)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          MAX_SUM: ${{ inputs.max_sum || '60' }}
+          MAX_SUM: ${{ inputs.max_sum || '240' }}
         run: |
           MODE="${{ inputs.mode }}"
           case "${{ github.event.schedule }}" in

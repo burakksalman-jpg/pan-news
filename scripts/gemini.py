@@ -19,8 +19,8 @@ API = "https://generativelanguage.googleapis.com/v1beta"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 PREFER = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-flash-lite-latest"]
 GAP = 6                                          # istekler arası bekleme (saniye)
-MAX_SUM = int(os.environ.get("MAX_SUM", "60"))   # bir çalışmada en fazla yazılacak özet
-SCORE_BATCH, SUM_BATCH = 80, 5
+MAX_SUM = int(os.environ.get("MAX_SUM", "240"))   # bir çalışmada en fazla yazılacak özet
+SCORE_BATCH, SUM_BATCH = 80, 8
 
 SEC_NAME = {"tr-gundem": "Türkiye gündem", "tr-siyaset": "Türkiye siyaset", "tr-ekonomi": "Türkiye ekonomi", "tr-kultur": "Türkiye kültür",
             "kuzey-amerika": "Kuzey Amerika", "guney-amerika": "Güney Amerika", "avrupa": "Avrupa", "ortadogu": "Orta Doğu", "asya": "Asya",
@@ -314,7 +314,7 @@ def summaries(pool, scores, details):
             return
         body = "\n\n".join(f"### n={j} ({'yabancı dil' if pool[k]['lang'] == 'en' else 'Türkçe'})\nBaşlık: {pool[k]['title']}\nMetin:\n{text}"
                            for j, (k, text) in enumerate(batch))
-        res = ask(SUM_RULES + "\n\n" + body, tokens=3500)
+        res = ask(SUM_RULES + "\n\n" + body, tokens=6500)
         got = {}
         for r in res if isinstance(res, list) else []:
             try:
