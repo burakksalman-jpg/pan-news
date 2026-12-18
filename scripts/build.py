@@ -335,6 +335,8 @@ def main():
         bali = sec == "endonezya" and is_bali(v, dd.get("title", ""))
         if not wanted(sec, s, bali) or not dd.get("text"):
             continue
+        if v.get("lang") == "en" and (not dd.get("title") or dd["title"].lower()[:25] == v["title"].lower()[:25]):
+            continue  # yabancı dildeki haberin Türkçe başlığı yoksa gösterilmez
         it = {x: v[x] for x in ("id", "source", "time", "ts") if x in v}
         it["title"] = dd.get("title") or v["title"]
         it["url"] = v.get("real") or v["url"]
@@ -352,8 +354,9 @@ def main():
                 items.sort(key=lambda i: (bool(i.get("bali")), i["ts"]), reverse=True)  # Bali en üstte
             else:
                 items.sort(key=lambda i: i["ts"], reverse=True)
-            if sec == "kripto":  # kripto az olsun: en önemli 4 haber
-                sections[sec] = sorted(sorted(items, key=lambda i: -i["p"])[:4], key=lambda i: -i["ts"])
+            cap = {"kripto": 4, "spor": 10}.get(sec)  # kripto az, sporda sadece en büyük haberler
+            if cap:
+                sections[sec] = sorted(sorted(items, key=lambda i: (-i["p"], -i["ts"]))[:cap], key=lambda i: -i["ts"])
         return sections
 
     w = weather()

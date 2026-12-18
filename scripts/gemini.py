@@ -263,7 +263,7 @@ def summaries(pool, scores, details):
             text, n = tidy(str(r.get("summary", "")))
             title = str(r.get("title", "")).strip()
             orig = pool[k]["title"]
-            if pool[k]["lang"] == "en" and title and title.lower() == orig.lower():
+            if pool[k]["lang"] == "en" and title and title.lower()[:25] == orig.lower()[:25]:
                 title = ""  # başlık çevrilmemiş
             if n >= 3 and len(text) >= 180 and (pool[k]["lang"] != "en" or title) and (not title or matches(title, text)):
                 details[k] = {"text": text, **({"title": title} if pool[k]["lang"] == "en" else {})}
