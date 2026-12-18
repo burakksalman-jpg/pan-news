@@ -67,14 +67,14 @@ def count_use():
     u[TODAY] = u.get(TODAY, 0) + 1
     save(DATA / "gemini-usage.json", {k: v for k, v in sorted(u.items())[-14:]})
 
-def ask(prompt, tokens=2000):
+def ask(prompt, tokens=2000, timeout=120):
     body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0.2, "maxOutputTokens": tokens, "responseMimeType": "application/json"}}
     out = None
     for attempt in range(4):  # yoğunlukta (503) ya da dakikalık sınırda (429) bekleyip yeniden dene
         time.sleep(GAP if attempt == 0 else 30 * attempt)
         try:
-            out = http(f"{API}/models/{MODEL}:generateContent", body)
+            out = http(f"{API}/models/{MODEL}:generateContent", body, timeout)
             break
         except urllib.error.HTTPError as e:
             msg = e.read()[:300].decode("utf-8", "replace")
@@ -368,15 +368,15 @@ def summaries(pool, scores, details):
 
 # ---------- 3) Günün Özeti ----------
 DIGEST_RULES = (
-    "Aşağıda Pan News'te yayınlanan haberler konu başlıklarına göre sıralı. Bunlardan 'Özet Geç' tarzında bir günün özeti hazırla: okuyan, Pan News'in neredeyse tamamını okumuş olsun. "
-    "Listedeki HER farklı haberi bir madde olarak yaz; sadece aynı olayı anlatan haberleri tek maddede birleştir. Madde sayısını kısma, önemsiz diye haber atlama. "
-    "Başlıkları verilen sırayla ve verilen adlarla kullan; haberi olmayan başlığı atla. "
-    "Her madde iki parçadır: t = kısa başlık (en fazla 8 kelime), d = tek kısa açıklama cümlesi (en fazla 20 kelime). "
+    "Aşağıda Pan News'te yayınlanan haberler var; her satırın başında köşeli parantez içinde kimliği yazıyor (örnek: [h12]). "
+    "Bunlardan 'Özet Geç' tarzında bir günün özeti hazırla: okuyan, Pan News'in neredeyse tamamını okumuş olsun. "
+    "Listedeki HER haberi bir maddeye bağla; sadece aynı olayı anlatan haberleri tek maddede birleştir ve o maddeye hepsinin kimliğini yaz. Haber atlama. "
+    "Her madde: ids = kimlikler, t = kısa başlık (en fazla 8 kelime), d = tek kısa açıklama cümlesi (en fazla 20 kelime). "
     "Açıklama sığ olmasın: kim, nerede, ne kadar, ne sonuç gibi asıl bilgiyi versin "
     "(örnek: t='Benzine zam', d='Benzinin litresine bu geceden itibaren 3 lira zam geldi; İstanbul'da litre 52 lira oldu.' / "
     "t='Suç örgütüne operasyon', d='İstanbul merkezli Daltonlar çetesine 12 ilde operasyon yapıldı, 39 kişi gözaltına alındı.'). "
     "Tarafsız ol, yorum ekleme, verilen metinde olmayan bilgi ekleme; kişi, unvan ve parti adlarını sadece metindeki gibi yaz. "
-    "Sadece JSON döndür: {\"sections\":[{\"title\":\"Gündem\",\"items\":[{\"t\":\"...\",\"d\":\"...\"}]}]}")
+    "Sadece JSON döndür: {\"items\":[{\"ids\":[\"h1\"],\"t\":\"...\",\"d\":\"...\"}]}")
 
 def digest(pool, scores, details, mode):
     if mode == "aksam":
@@ -392,38 +392,38 @@ def digest(pool, scores, details, mode):
     group_of = {s: g for g, secs in DIGEST_GROUPS for s in secs}
     cand = [k for k, v in pool.items() if start <= v["ts"] < end and want(v, scores.get(k)) and detail_of(details.get(k)).get("text")]
     cand.sort(key=lambda k: (-scores[k]["p"], -pool[k]["ts"]))
-    cand = cand[:260]
+    cand = cand[:550]
     if len(cand) < 5:
         print("Özet için yeterli haber yok."); return False
-    lines = []
-    for g, _ in DIGEST_GROUPS:
-        ks = [k for k in cand if group_of.get(sec_of(pool[k], scores.get(k))) == g]
-        if ks:
-            lines.append(f"## {g}")
-            lines += [f"- {detail_of(details[k]).get('title') or pool[k]['title']}: {detail_of(details[k])['text'][:300]}" for k in ks]
-    res = None
-    for chunk in (lines,):
-        res = ask(DIGEST_RULES + "\n\n" + "\n".join(chunk), tokens=60000)
-    if not isinstance(res, dict) or not res.get("sections"):
-        print("Özet cevabı yarım geldi, daha kısa metinle yeniden deneniyor.")
-        short = [ln if ln.startswith("##") else ln[:200] for ln in lines]
-        res = ask(DIGEST_RULES + "\n\n" + "\n".join(short), tokens=60000)
-    if not isinstance(res, dict) or not res.get("sections"):
-        return False
     order = [g for g, _ in DIGEST_GROUPS]
-    secs = []
-    for s in res["sections"]:
-        its = []
-        for i in s.get("items", []):
-            if not isinstance(i, dict):
-                continue
-            t = tidy(str(i.get("t", "")))[0]
-            d = tidy(str(i.get("d", "")))[0]
-            if t:
-                its.append({"t": t, "d": d})
-        if its:
-            secs.append({"title": str(s.get("title", "")), "items": its})
-    secs.sort(key=lambda x: order.index(x["title"]) if x["title"] in order else 99)
+    gk = {k: group_of.get(sec_of(pool[k], scores.get(k))) for k in cand}
+    cand = [k for k in cand if gk[k]]
+    cand.sort(key=lambda k: (order.index(gk[k]), -scores[k]["p"], -pool[k]["ts"]))
+    hid = {f"h{n}": k for n, k in enumerate(cand, 1)}
+    lines = [f"[{h}] {detail_of(details[k]).get('title') or pool[k]['title']}: {detail_of(details[k])['text'][:280]}" for h, k in hid.items()]
+    res = ask(DIGEST_RULES + "\n\n" + "\n".join(lines), tokens=60000, timeout=600)
+    if not isinstance(res, dict) or not res.get("items"):
+        print("Özet cevabı yarım geldi, daha kısa metinle yeniden deneniyor.")
+        res = ask(DIGEST_RULES + "\n\n" + "\n".join(ln[:200] for ln in lines), tokens=60000, timeout=600)
+    if not isinstance(res, dict) or not res.get("items"):
+        return False
+    groups, used = {g: [] for g in order}, set()
+    for i in res["items"]:
+        if not isinstance(i, dict):
+            continue
+        ids = [h for h in (i.get("ids") or []) if h in hid and h not in used]
+        t, d = tidy(str(i.get("t", "")))[0], tidy(str(i.get("d", "")))[0]
+        if not ids or not t:
+            continue
+        used.update(ids)
+        groups[gk[hid[ids[0]]]].append({"t": t, "d": d})
+    missed = [h for h in hid if h not in used]
+    for h in missed:  # Gemini'nin atladığı haberler de özette olsun: kendi başlığı ve ilk cümlesiyle
+        k = hid[h]; det = detail_of(details[k])
+        first = re.split(r"(?<=[.!?])\s", det["text"].strip(), 1)[0][:200]
+        groups[gk[k]].append({"t": det.get("title") or pool[k]["title"], "d": first})
+    print(f"Gemini'nin atlayıp eklenen haber: {len(missed)}")
+    secs = [{"title": g, "items": groups[g]} for g in order if groups[g]]
     out = {"date": day, "time": NOW.strftime("%H:%M"), "label": label, "at": NOW.isoformat(timespec="minutes"), "sections": secs}
     save(DATA / f"digest-{day}.json", out)
     print(f"Günün Özeti ({label}): {sum(len(s['items']) for s in secs)} madde")
