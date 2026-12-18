@@ -375,7 +375,7 @@ DIGEST_RULES = (
     "Açıklama sığ olmasın: kim, nerede, ne kadar, ne sonuç gibi asıl bilgiyi versin "
     "(örnek: t='Benzine zam', d='Benzinin litresine bu geceden itibaren 3 lira zam geldi; İstanbul'da litre 52 lira oldu.' / "
     "t='Suç örgütüne operasyon', d='İstanbul merkezli Daltonlar çetesine 12 ilde operasyon yapıldı, 39 kişi gözaltına alındı.'). "
-    "Tarafsız ol, yorum ekleme, verilen metinde olmayan bilgi ekleme; kişi, unvan ve parti adlarını sadece metindeki gibi yaz. "
+    "Tarafsız ol, yorum ekleme, verilen metinde olmayan bilgi ekleme; kişi, unvan ve parti adlarını sadece metindeki gibi yaz. Parti adını metinde nasıl yazıyorsa aynen yaz; kısaltma açma, tahmin etme (YENİ Parti ile Yeniden Refah Partisi ayrı partilerdir); metinde kişinin partisi yazmıyorsa parti yazma. "
     "Sadece JSON döndür: {\"items\":[{\"ids\":[\"h1\"],\"t\":\"...\",\"d\":\"...\"}]}")
 
 def digest(pool, scores, details, mode):
