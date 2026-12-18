@@ -42,19 +42,18 @@ header{background:var(--or);color:var(--beige);padding:calc(env(safe-area-inset-
   <div class="w">
     <div class="top"><h1 class="logo" aria-label="PAN news"><b>PAN</b><span>news</span></h1><div class="wx" id="wx"></div></div>
     <div class="days" id="days" role="group" aria-label="Günler"></div>
+    <div class="tk" id="tk" hidden aria-label="Piyasa"></div>
     <div class="note" id="note" hidden></div>
   </div>
 </header>
 
 <style>
 .lbl{font-size:13px;font-weight:700;color:var(--or);margin:0 0 8px}
-.mk{display:flex;gap:8px;overflow-x:auto;padding:14px 0 0;scrollbar-width:none;margin:0 -16px;padding-left:16px;padding-right:16px}
-.mk::-webkit-scrollbar{display:none}
-.mk div{flex:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 13px;min-width:104px}
-.mk small{display:block;font-size:12px;color:var(--soft);font-weight:600}
-.mk strong{display:block;font-size:16px;font-weight:700;font-feature-settings:"tnum";white-space:nowrap}
-.mk em{font-style:normal;font-size:12px;font-weight:700;font-feature-settings:"tnum"}
-.up{color:#1E8E4E}.dn{color:#D23A2A}.mkt{font-size:11px;color:var(--soft);margin:6px 0 0}
+.tk{margin:12px -16px 0;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent)}
+.tk::-webkit-scrollbar{display:none}
+.tk .row{display:flex;gap:6px;width:max-content;padding:0 16px}
+.tk span{flex:none;display:inline-flex;align-items:baseline;gap:5px;border:1px solid rgba(242,230,212,.38);background:rgba(255,255,255,.08);border-radius:999px;padding:4px 10px;font-size:12px;line-height:1.3;color:var(--beige);white-space:nowrap;font-feature-settings:"tnum"}
+.tk b{font-weight:500;opacity:.78}.tk i{font-style:normal;font-weight:700}.tk em{font-style:normal;font-size:11px;opacity:.85}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 30px}
 .tile{position:relative;text-align:start;border:0;border-radius:20px;padding:16px 14px 14px;background:var(--c);color:#fff;min-height:128px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
 .tile .g{font-size:12px;font-weight:600;opacity:.85}
@@ -142,10 +141,22 @@ const yIso=()=>{const n=new Date(Date.now()-864e5);return n.getFullYear()+'-'+St
 // Son 24 saat her zaman en güncel görünüm; tarih düğmeleri sadece geçmiş günler içindir (bugün zaten son 24 saatin içinde)
 const drawDays=()=>{$('days').innerHTML=['son24',...DAYS.filter(d=>d!==todayIso()).reverse()].map(iso=>`<button data-d="${esc(iso)}" aria-pressed="${iso===cur}">${iso==='son24'?'Son 24 saat':(iso===yIso()?'Dün · ':'')+esc(dayName(iso,true))}</button>`).join('')};
 const tile=(id,title,c,n,f,group,wide)=>`<button class="tile${wide?' wide':''}${n?'':' none'}" data-s="${esc(id)}" style="--c:${c}">${group?`<span class="g">${esc(group)}</span>`:''}<h3>${esc(title)}</h3><span class="n">${n}</span><p>${f?esc(f.title):'Yeni haber yok'}</p></button>`;
-const drawHome=()=>{
+let tkRun=null;
+const drawTicker=()=>{
+  const el=$('tk');if(cur!=='son24'||!MK||!MK.items||!MK.items.length){el.hidden=true;return}
+  const one=MK.items.map(k=>`<span><b>${esc(k.label)}</b><i>${esc(k.value)}</i><em>${k.change>0?'▲':k.change<0?'▼':''}%${esc(Math.abs(k.change).toFixed(2).replace('.',','))}</em></span>`).join('');
+  el.innerHTML=`<div class="row" title="Kapalıçarşı satış fiyatları · ${esc(MK.at)}">${one}${one}</div>`;el.hidden=false;
+  if(tkRun)return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  let paused=0,last=0;const hold=()=>{paused=Date.now()+2500};
+  ['pointerdown','touchstart','wheel'].forEach(e=>el.addEventListener(e,hold,{passive:true}));
+  el.addEventListener('scroll',()=>{if(Date.now()-last>40)hold()},{passive:true});
+  const step=()=>{const half=el.scrollWidth/2;if(!el.hidden&&Date.now()>paused&&half>el.clientWidth){last=Date.now();el.scrollLeft+=0.35;if(el.scrollLeft>=half)el.scrollLeft-=half}tkRun=requestAnimationFrame(step)};
+  tkRun=requestAnimationFrame(step);
+};
+const drawHome=()=>{drawTicker();
   const W=D.weather;$('wx').innerHTML=W?`<a href="${ACCU}" target="_blank" rel="noopener noreferrer" aria-label="İstanbul hava durumu, AccuWeather'da aç"><strong>${esc(W.temp)}</strong>${esc(W.desc)}<br>${esc(W.range||'')} ›</a>`:'';
   let h='';const g=D.digest;
-  if(cur==='son24'&&MK&&MK.items&&MK.items.length)h+=`<div class="mk">${MK.items.map(k=>`<div><small>${esc(k.label)}</small><strong>${esc(k.value)}</strong><em class="${k.change>0?'up':k.change<0?'dn':''}">${k.change>0?'▲':k.change<0?'▼':''} %${esc(Math.abs(k.change).toFixed(2).replace('.',','))}</em></div>`).join('')}</div><p class="mkt">Kapalıçarşı satış fiyatları · ${esc(MK.at)} itibarıyla · saat başı yenilenir</p>`;
   if(g?.sections?.length){const nd=g.sections.reduce((n,s)=>n+(s.items||[]).length,0);h+=`<button class="tile wide dg" data-s="ozet" style="--c:#1C1714"><span class="g">${esc(dayName(g.date||cur,true))} · ${esc(g.time||'')} · ${esc(g.label||'')}</span><h3>Günün Özeti</h3><span class="n">${nd}</span><p>Günün en önemli haberleri, kısa kısa</p></button>`}
   else h+=`<button class="tile wide dg none" data-s="" style="--c:#1C1714"><h3>Günün Özeti</h3><p>Özet sabah 09:00'da ve akşam 23:30'da hazırlanır.</p></button>`;
   const b=bjk();
