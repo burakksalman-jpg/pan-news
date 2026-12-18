@@ -25,6 +25,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install feedparser==6.0.11
+      - name: Süper Lig (fikstür, skor, puan durumu)
+        run: python scripts/superlig.py
+        continue-on-error: true
       - run: python scripts/build.py
       - name: Kaydet
         run: |

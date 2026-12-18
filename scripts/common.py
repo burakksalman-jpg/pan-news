@@ -6,7 +6,9 @@ DATA = ROOT / "data"
 TZ = dt.timezone(dt.timedelta(hours=3))  # Türkiye
 
 # Bir haberin bölümde gösterilmesi için gereken en düşük önem puanı (1-10)
-MIN_SCORE = {"besiktas": 6, "kripto": 8}
+MIN_SCORE = {"besiktas": 6, "kripto": 8, "tr-kultur": 6}
+INTEREST = {"tr-gundem", "tr-kultur"}  # bu bölümlere ilginç ("tatlı") haberler de girer
+INTEREST_MIN, INTEREST_CAP = 8, 5     # ilginçlik puanı en az 8, günde en fazla 5 tane
 DEFAULT_MIN = 7
 
 SECTIONS = ["tr-gundem", "tr-siyaset", "tr-ekonomi", "tr-kultur", "kuzey-amerika", "guney-amerika", "avrupa", "ortadogu", "asya",
@@ -31,7 +33,15 @@ def wanted(sec, s, bali=False):
         return False
     if sec == "endonezya" and bali:
         return True  # Bali haberleri hiç elenmez
-    return s.get("p", 0) >= MIN_SCORE.get(sec, DEFAULT_MIN)
+    return s.get("p", 0) >= MIN_SCORE.get(sec, DEFAULT_MIN) or interest_only(sec, s)
+
+def interest_only(sec, s):
+    """Önemli değil ama ilginç, merak uyandıran haber mi? (sadece Gündem ve Kültür)"""
+    return bool(s) and sec in INTEREST and s.get("p", 0) < MIN_SCORE.get(sec, DEFAULT_MIN) and s.get("i", 0) >= INTEREST_MIN
+
+# Hükümet yanlısı kaynaklar: hiçbir yoldan (ör. Google Haberler) gelmesin. Liste KURALLAR.md'dedir.
+BLOCKED = re.compile(r"(hurriyet|milliyet|posta\.com|fanatik|cnnturk|sabah\.com|takvim|ahaber|atv\.com|aspor|fotomac|yenisafak|turkiyegazetesi|"
+                     r"iha\.com|aksam\.com|haberturk|ntv\.com|ntvspor|trthaber|trt\.net|aa\.com\.tr|yeniakit|star\.com\.tr)", re.I)
 
 def load(p, d):
     try:

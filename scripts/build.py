@@ -32,6 +32,12 @@ FEEDS = [
     ("Cumhuriyet Kültür", "https://www.cumhuriyet.com.tr/rss/kultur-sanat.xml", "tr"),
     ("Sanatatak", "https://www.sanatatak.com/feed", "tr"),
     ("Arkitera", "https://www.arkitera.com/feed/", "tr"),
+    ("Bant Mag", "https://bantmag.com/feed", "tr"),
+    ("Google Haberler", "https://news.google.com/rss/search?q=%22Zorlu+PSM%22+OR+%C4%B0KSV+OR+%22Contemporary+Istanbul%22+OR+%22%C4%B0stanbul+Bienali%22+when:3d&hl=tr&gl=TR&ceid=TR:tr", "tr"),
+    # dünyadan müzik ve sanat (rock, metal, sanat dünyası)
+    ("Loudwire", "https://loudwire.com/feed/", "en:tr-kultur"),
+    ("Blabbermouth", "https://blabbermouth.net/feed", "en:tr-kultur"),
+    ("Artforum", "https://www.artforum.com/feed/", "en:tr-kultur"),
     # Türkçe yayın yapan uluslararası kurumlar (DW Almanya'dan yayın yapar)
     ("BBC Türkçe", "https://feeds.bbci.co.uk/turkce/rss.xml", "world"),
     ("DW Türkçe", "https://rss.dw.com/rdf/rss-tur-all", "world"),
@@ -93,9 +99,8 @@ FEEDS = [
     ("Bitcoin Magazine", "https://bitcoinmagazine.com/.rss/full/", "en:kripto"),
 ]
 
-# Hükümet yanlısı kaynaklar: hiçbir yoldan (ör. Google Haberler) gelmesin
-BLOCKED = re.compile(r"(hurriyet|milliyet|posta\.com|fanatik|cnnturk|sabah\.com|takvim|ahaber|atv\.com|aspor|fotomac|yenisafak|turkiyegazetesi|"
-                     r"iha\.com|aksam\.com|haberturk|ntv\.com|ntvspor|trthaber|trt\.net|aa\.com\.tr|yeniakit|star\.com\.tr)", re.I)
+from common import BLOCKED  # hükümet yanlısı kaynak engeli
+
 
 EXACT = {"bali", "rio", "fas", "mali", "çad", "gana", "peru", "papa", "fed", "ons", "kongo", "nijer", "irak", "iran", "umman", "kore", "çin", "abd", "ab", "nato", "gpt", "btc", "coin", "film", "caz", "sahne", "zam", "kira", "altın", "euro", "dolar", "türk", "akp", "chp", "mhp", "bist"}
 
@@ -233,12 +238,24 @@ def load(path, default):
 def save(path, obj):
     path.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), "utf-8")
 
+WX_NAMES = {0: "Açık", 1: "Az bulutlu", 2: "Parçalı bulutlu", 3: "Kapalı", 45: "Sisli", 48: "Sisli", 51: "Çisenti", 53: "Çisenti", 55: "Çisenti",
+             61: "Hafif yağmur", 63: "Yağmurlu", 65: "Kuvvetli yağmur", 66: "Donan yağmur", 67: "Donan yağmur", 71: "Hafif kar", 73: "Karlı", 75: "Yoğun kar",
+             77: "Kar taneleri", 80: "Sağanak", 81: "Sağanak", 82: "Kuvvetli sağanak", 85: "Kar sağanağı", 86: "Kar sağanağı", 95: "Gök gürültülü", 96: "Dolu", 99: "Dolu"}
+
+def weather_bali():
+    url = ("https://api.open-meteo.com/v1/forecast?latitude=-8.65&longitude=115.22"
+           "&current=temperature_2m,weather_code&timezone=Asia%2FMakassar&forecast_days=1")
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=20) as r:
+            c = json.load(r)["current"]
+        return {"temp": f"{round(c['temperature_2m'])}°", "code": c["weather_code"]}
+    except Exception:
+        return None
+
 def weather():
     url = ("https://api.open-meteo.com/v1/forecast?latitude=41.01&longitude=28.98"
            "&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FIstanbul&forecast_days=1")
-    names = {0: "Açık", 1: "Az bulutlu", 2: "Parçalı bulutlu", 3: "Kapalı", 45: "Sisli", 48: "Sisli", 51: "Çisenti", 53: "Çisenti", 55: "Çisenti",
-             61: "Hafif yağmur", 63: "Yağmurlu", 65: "Kuvvetli yağmur", 66: "Donan yağmur", 67: "Donan yağmur", 71: "Hafif kar", 73: "Karlı", 75: "Yoğun kar",
-             77: "Kar taneleri", 80: "Sağanak", 81: "Sağanak", 82: "Kuvvetli sağanak", 85: "Kar sağanağı", 86: "Kar sağanağı", 95: "Gök gürültülü", 96: "Dolu", 99: "Dolu"}
+    names = WX_NAMES
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=20) as r:
             d = json.load(r)
@@ -249,7 +266,7 @@ def weather():
         return None
 
 def main():
-    from common import wanted, detail_of, sec_of, is_bali
+    from common import wanted, detail_of, sec_of, is_bali, interest_only, INTEREST_CAP
     keep = {(NOW.date() - dt.timedelta(days=i)).isoformat() for i in range(KEEP_DAYS)}
     pool = load(DATA / "pool.json", None)
     if pool is None:  # ilk kez: mevcut günlerdeki haberleri havuza al
@@ -284,9 +301,14 @@ def main():
             title, summary = clean(e.get("title", ""), 200), clean(e.get("summary", "") or e.get("description", ""), 1200)
             if re.search(r"(latest news (about|on)|news and updates|^news about |berita terbaru)", title, re.I):
                 continue
+            gsrc = None
             if "news.google.com" in url:
+                m = re.search(r"\s+-\s+([^-]{2,40})$", title)
+                gsrc = m.group(1).strip() if m else None
                 title = re.sub(r"\s+-\s+[^-]{2,40}$", "", title)
                 summary = ""
+                if gsrc and BLOCKED.search(gsrc.replace(" ", "").lower()):
+                    continue
             if summary.lower().startswith(title.lower()[:40]):
                 summary = summary[len(title):].strip(" .-–:") if len(summary) > len(title) + 20 else ""
             body = ""
@@ -305,7 +327,9 @@ def main():
                 if is_light(title, link):
                     continue
             else:
-                sec, src, lang = classify(kind, title, summary, link), name, "tr"
+                sec, src, lang = classify(kind, title, summary, link), (gsrc if name == "Google Haberler" and gsrc else name), "tr"
+                if name == "Google Haberler":
+                    sec = "tr-kultur"
             if not sec:
                 continue
             key = norm(title)
@@ -322,7 +346,7 @@ def main():
                 it["bali"] = True
             pool[link] = it
 
-    names = {n for n, _, _ in FEEDS}
+    names = {n for n, _, _ in FEEDS} | {v.get("source") for v in pool.values() if "news.google.com" in v.get("url", "") and v.get("lang") == "tr"}
     pool = {k: v for k, v in pool.items() if v.get("day") in keep and not is_light(v["title"], v["url"])
             and v.get("source", "").replace(" (çeviri)", "") in names and not BLOCKED.search(v.get("real") or k)}
 
@@ -346,6 +370,9 @@ def main():
             it["img"] = v["img"]
         if bali:
             it["bali"] = True
+        if interest_only(sec, s):
+            it["ilginc"] = True
+            it["i"] = s.get("i", 0)
         shown.append((v["day"], sec, it))
 
     def arrange(sections):
@@ -354,12 +381,19 @@ def main():
                 items.sort(key=lambda i: (bool(i.get("bali")), i["ts"]), reverse=True)  # Bali en üstte
             else:
                 items.sort(key=lambda i: i["ts"], reverse=True)
+            fun = [i for i in items if i.get("ilginc")]
+            if len(fun) > INTEREST_CAP:  # ilginç haberler günde en fazla 5
+                keepf = {id(i) for i in sorted(fun, key=lambda i: (-i["i"], -i["ts"]))[:INTEREST_CAP]}
+                items[:] = [i for i in items if not i.get("ilginc") or id(i) in keepf]
             cap = {"kripto": 4, "spor": 10}.get(sec)  # kripto az, sporda sadece en büyük haberler
             if cap:
                 sections[sec] = sorted(sorted(items, key=lambda i: (-i["p"], -i["ts"]))[:cap], key=lambda i: -i["ts"])
         return sections
 
     w = weather()
+    wb = weather_bali()
+    if wb:
+        wb["desc"] = WX_NAMES.get(wb.pop("code"), "")
     for f in DATA.glob("20??-??-??.json"):
         if f.stem not in keep:
             f.unlink()
@@ -379,6 +413,8 @@ def main():
         arrange(d["sections"])
         if day == NOW.date().isoformat() and w:
             d["weather"] = w
+            if wb:
+                d["bali"] = wb
         if digests.get(day):
             d["digest"] = digests[day]
         save(DATA / f"{day}.json", d)
@@ -392,6 +428,8 @@ def main():
     arrange(last["sections"])
     if w:
         last["weather"] = w
+    if wb:
+        last["bali"] = wb
     if latest:
         last["digest"] = latest
     save(DATA / "son24.json", last)

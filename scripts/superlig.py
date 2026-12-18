@@ -77,15 +77,15 @@ def main():
         elif any(not m["done"] and not m["postponed"] and m["ts"] < nowts + 3 * 86400 for m in ms):
             todo.append(r)
     got = 0
-    for r in todo[:40]:
+    for r in todo[:10]:  # ücretsiz servis hızlı isteğe izin vermiyor; eksik haftalar sonraki saatlerde tamamlanır
         try:
             ev = get(f"eventsround.php?id={LEAGUE}&r={r}&s={season}").get("events") or []
         except Exception as e:
-            print("Süper Lig hafta", r, "alınamadı:", str(e)[:60]); time.sleep(3); continue
+            print("Süper Lig hafta", r, "alınamadı:", str(e)[:60]); break
         if ev:
             rounds[str(r)] = sorted((match(e) for e in ev), key=lambda m: (m["ts"], m["home"]))
             got += 1
-        time.sleep(2.2)  # ücretsiz servisin dakikalık sınırı
+        time.sleep(5)  # ücretsiz servisin dakikalık sınırı
     if not rounds:
         print("Süper Lig verisi yok."); return
     # Güncel hafta: bitmemiş maçı olan ilk hafta (yoksa son hafta)

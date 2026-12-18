@@ -1,7 +1,0 @@
-import sys, json; sys.path.insert(0, "scripts")
-import superlig; superlig.main()
-d = json.load(open("data/superlig.json"))
-print("SONUÇ | hafta", d["current"], "| resmi ilk5", d["official_top"])
-for x in d["table"]: print(f"SONUÇ | {x['rank']:2} {x['team']:22} O{x['p']} G{x['w']} B{x['d']} M{x['l']} {x['gf']}-{x['ga']} P{x['pts']}")
-for m in d["rounds"][str(d["current"])]: print("SONUÇ | MAÇ", m)
-print("SONUÇ | hafta sayısı", len(d["rounds"]), [len(v) for k, v in sorted(d["rounds"].items(), key=lambda x: int(x[0]))])

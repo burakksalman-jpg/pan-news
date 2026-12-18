@@ -75,6 +75,23 @@ header{background:var(--or);color:var(--beige);padding:calc(env(safe-area-inset-
 .item .by{font-size:12px;color:var(--soft);margin-top:-4px}
 .src{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:14px;font-weight:600;color:var(--c);border:1.5px solid var(--c);border-radius:999px;padding:8px 14px;min-height:40px}
 .src small{font-weight:500;color:var(--soft)}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.02em;color:var(--c);border:1px solid var(--c);border-radius:999px;padding:1px 8px;margin-bottom:8px}
+.strip{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;font-size:15px;line-height:1.45}
+.strip b{font-weight:700}.strip small{display:block;color:var(--soft);font-size:12px;font-weight:600;margin-bottom:2px}
+.lg{width:100%;border-collapse:collapse;font-size:14px;font-feature-settings:"tnum"}
+.lg th{font-size:11px;color:var(--soft);font-weight:600;text-align:center;padding:6px 2px;border-bottom:1px solid var(--line)}
+.lg td{text-align:center;padding:8px 2px;border-bottom:1px solid var(--line)}
+.lg td.t,.lg th.t{text-align:left;padding-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.lg td.r{color:var(--soft);width:22px}.lg td.p{font-weight:800}
+.lg tr.me td{background:light-dark(#F2F2F2,#26231F);font-weight:700}
+.wk{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px}
+.wk button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;min-width:44px;min-height:40px;font-weight:700}
+.wk button:disabled{opacity:.35}.wk strong{font-size:17px}
+.mt{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.mt .h{text-align:right}.mt .s{min-width:58px;text-align:center;font-weight:800;font-feature-settings:"tnum";background:var(--bg);border-radius:8px;padding:4px 6px}
+.mt .s.ns{font-weight:600;font-size:13px;color:var(--soft)}.mt.me{font-weight:700}
+.md{font-size:12px;font-weight:700;color:var(--soft);margin:14px 0 2px;text-transform:capitalize}
+.live{color:#D23A2A}
 .empty{padding:40px 0;text-align:center;color:var(--soft)}
 footer{padding:0 16px 40px;max-width:760px;margin:0 auto;font-size:13px;color:var(--soft)}
 </style>
@@ -84,11 +101,12 @@ footer{padding:0 16px 40px;max-width:760px;margin:0 auto;font-size:13px;color:va
 <script>
 {
 const TREE=[
- {id:'turkiye',title:'Türkiye haberleri',c:'#D9452B',kids:[['tr-gundem','Gündem','#D9452B'],['tr-siyaset','Siyaset','#B83A55'],['tr-ekonomi','Ekonomi','#0E7A68'],['tr-kultur','Kültür ve etkinlik','#C0661B']]},
+ {id:'turkiye',title:'Türkiye haberleri',c:'#D9452B',kids:[['tr-gundem','Gündem','#D9452B'],['tr-siyaset','Siyaset','#B83A55'],['tr-ekonomi','Ekonomi','#0E7A68']]},
  {id:'dunya',title:'Dünya haberleri',c:'#2F66D0',kids:[['kuzey-amerika','Kuzey Amerika','#2F66D0'],['guney-amerika','Güney Amerika','#178A5A'],['avrupa','Avrupa','#3949B8'],['ortadogu','Orta Doğu','#B7791F'],['asya','Asya','#C2375C'],['afrika','Afrika','#9A5B1E'],['endonezya','Endonezya ve Bali','#138A6E'],['ekonomi','Dünya ekonomisi','#0E7A68']]},
+ {id:'tr-kultur',title:'Kültür ve sanat',c:'#C0661B'},
  {id:'teknoloji',title:'Teknoloji',c:'#5B47C9'},
  {id:'yz',title:'Yapay zekâ',c:'#7E37C4'},
- {id:'sporlar',title:'Spor haberleri',c:'#23853A',kids:[['besiktas','Beşiktaş','#2B2B2E'],['spor','Genel spor','#23853A']]},
+ {id:'sporlar',title:'Spor haberleri',c:'#23853A',kids:[['besiktas','Beşiktaş','#2B2B2E'],['superlig','Süper Lig','#B3202A'],['spor','Genel spor','#23853A']]},
  {id:'kripto',title:'Kripto',c:'#A8641A'},
 ];
 const LEAF={};TREE.forEach(t=>{if(t.kids)t.kids.forEach(([id,title,c])=>LEAF[id]={id,title,c,parent:t});else LEAF[t.id]={id:t.id,title:t.title,c:t.c}});
@@ -97,9 +115,16 @@ const safe=u=>/^https:\/\//i.test(u||'')?esc(u):'';
 const $=i=>document.getElementById(i);
 const dayName=(iso,short)=>{if(iso==='son24')return 'Son 24 saat';const [y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('tr-TR',short?{day:'numeric',month:'long'}:{weekday:'long',day:'numeric',month:'long'})};
 const todayIso=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
-let DAYS=[],D=null,cur=null;
+let DAYS=[],D=null,cur=null,SL=null;
+const ME='Beşiktaş';
+const loadSL=async()=>{if(SL)return SL;try{SL=await (await fetch('data/superlig.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){SL={}}return SL};
+const trDay=ts=>new Date(ts*1000).toLocaleDateString('tr-TR',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Istanbul'});
+const bjk=()=>{if(!SL||!SL.rounds)return null;const all=Object.values(SL.rounds).flat().filter(m=>m.home===ME||m.away===ME).sort((a,b)=>a.ts-b.ts);const last=[...all].reverse().find(m=>m.done),next=all.find(m=>!m.done&&!m.postponed);return{last,next}};
+const mtxt=m=>m.done?`${esc(m.home)} ${m.hs}–${m.as} ${esc(m.away)}`:`${esc(m.home)} – ${esc(m.away)}`;
+const bjkStrip=()=>{const b=bjk();if(!b||(!b.last&&!b.next))return '';return `<div class="strip">${b.last?`<small>Son maç</small>${mtxt(b.last)}`:''}${b.next?`<small style="margin-top:8px">Sıradaki maç</small><b>${mtxt(b.next)}</b> · ${esc(trDay(b.next.ts))} ${esc(b.next.time)}`:''}</div>`};
 const items=id=>(D&&D.sections&&D.sections[id])||[];
 const count=t=>t.kids?t.kids.reduce((n,[id])=>n+items(id).length,0):items(t.id).length;
+const slTile=()=>`<button class="tile" data-s="superlig" style="--c:#B3202A"><h3>Süper Lig</h3><span class="n">${SL&&SL.current?esc(SL.current)+'. hafta':''}</span><p>Puan durumu, haftanın maçları ve skorlar</p></button>`;
 const top=id=>items(id)[0];
 const first=t=>{if(!t.kids)return top(t.id);let b=null;t.kids.forEach(([id])=>{const x=top(id);if(x&&(!b||x.ts>b.ts))b=x});return b};
 const load=async iso=>{if(window.PAN_DATA)return window.PAN_DATA.days[iso];const r=await fetch('data/'+iso+'.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r.json()};
@@ -110,20 +135,38 @@ const drawHome=()=>{
   let h='';const g=D.digest;
   if(g?.sections?.length){const nd=g.sections.reduce((n,s)=>n+(s.items||[]).length,0);h+=`<button class="tile wide dg" data-s="ozet" style="--c:#1C1714"><span class="g">${esc(dayName(g.date||cur,true))} · ${esc(g.time||'')} · ${esc(g.label||'')}</span><h3>Günün Özeti</h3><span class="n">${nd}</span><p>Günün en önemli haberleri, kısa kısa</p></button>`}
   else h+=`<button class="tile wide dg none" data-s="" style="--c:#1C1714"><h3>Günün Özeti</h3><p>Özet sabah 09:00'da ve akşam 23:30'da hazırlanır.</p></button>`;
-  h+=`<div class="grid">${TREE.map(t=>tile(t.id,t.title,t.c,count(t),first(t),t.kids?t.kids.length+' başlık':'',false)).join('')}</div>`;
+  const b=bjk();
+  h+=`<div class="grid">${TREE.map(t=>t.id==='sporlar'&&b&&b.next?tile(t.id,t.title,t.c,count(t),{title:'Sıradaki: '+b.next.home+' – '+b.next.away+' · '+trDay(b.next.ts)+' '+b.next.time},t.kids.length+' başlık',false):tile(t.id,t.title,t.c,count(t),first(t),t.kids?t.kids.length+' başlık':'',false)).join('')}</div>`;
   if(D.status==='error')h+='<div class="empty">Bu günün haberleri yüklenemedi.</div>';
   $('home').innerHTML=h;
   $('foot').textContent=D.updated?`Son güncelleme ${D.updated} · Haberler saat başı toplanır. Önemli haberler seçilip özetleri 09:00, 13:00, 18:00 ve 23:30'da yapay zekâ tarafından yazılır.`:'';
 };
 const head=(c,title,group,back)=>`<div class="sb" style="--c:${c}"><div class="w"><button class="back" data-back="${esc(back)}">‹ ${back?'Geri':'Başlıklar'}</button><p class="g">${group?esc(group):'&nbsp;'}</p><h2>${esc(title)}</h2></div></div>`;
 const openGroup=t=>{
-  $('sec').innerHTML=head(t.c,t.title,dayName(cur),"")+`<div class="w"><div class="grid">${t.kids.map(([id,title,c])=>tile(id,title,c,items(id).length,top(id),'',false)).join('')}</div></div>`;
+  $('sec').innerHTML=head(t.c,t.title,dayName(cur),"")+`<div class="w">${t.id==='sporlar'?'<div style="margin-top:14px">'+bjkStrip()+'</div>':''}<div class="grid">${t.kids.map(([id,title,c])=>id==='superlig'?slTile():tile(id,title,c,items(id).length,top(id),'',false)).join('')}</div></div>`;
   view();
 };
-const card=a=>`<article class="item">${/^https:\/\//.test(a.img||'')?`<img class="ph" src="${esc(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<h4>${esc(a.title)}</h4>${a.detail?a.detail.split(/\n+/).filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')+`<p class="by">Yapay zekâ özeti</p>`:a.summary?`<p>${esc(a.summary)}</p>`:''}${safe(a.url)?`<a class="src" href="${safe(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.source)} ›${a.time?` <small>${esc(a.time)}</small>`:''}</a>`:`<span class="src">${esc(a.source)}</span>`}</article>`;
+const card=a=>`<article class="item">${/^https:\/\//.test(a.img||'')?`<img class="ph" src="${esc(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}${a.ilginc?'<span class="tag">İlginç</span>':''}<h4>${esc(a.title)}</h4>${a.detail?a.detail.split(/\n+/).filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')+`<p class="by">Yapay zekâ özeti</p>`:a.summary?`<p>${esc(a.summary)}</p>`:''}${safe(a.url)?`<a class="src" href="${safe(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.source)} ›${a.time?` <small>${esc(a.time)}</small>`:''}</a>`:`<span class="src">${esc(a.source)}</span>`}</article>`;
+const league=(L,wk)=>{
+  if(!SL||!SL.rounds||!SL.table){$('sec').innerHTML=head(L.c,L.title,L.parent.title,L.parent.id)+'<div class="list"><div class="empty">Süper Lig bilgisi şu an alınamadı.</div></div>';return view()}
+  const ks=Object.keys(SL.rounds).map(Number).sort((a,b)=>a-b);wk=wk||SL.current||ks[0];
+  const ms=(SL.rounds[wk]||[]).slice().sort((a,b)=>a.ts-b.ts);let md='',rows='';
+  ms.forEach(m=>{const d=trDay(m.ts);if(d!==md){rows+=`<div class="md">${esc(d)}</div>`;md=d}const me=m.home===ME||m.away===ME;
+    rows+=`<div class="mt${me?' me':''}"><span class="h">${esc(m.home)}</span><span class="s${m.done||m.live?'':' ns'}${m.live?' live':''}">${m.done||m.live?m.hs+' – '+m.as:(m.postponed?'Ertelendi':esc(m.time))}</span><span>${esc(m.away)}</span></div>`});
+  const tb=SL.table.map(x=>`<tr${x.team===ME?' class="me"':''}><td class="r">${x.rank}</td><td class="t">${esc(x.team)}</td><td>${x.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td>${x.gd>0?'+':''}${x.gd}</td><td class="p">${x.pts}</td></tr>`).join('');
+  $('sec').innerHTML=head(L.c,L.title,L.parent.title+' · '+(SL.season||'').replace('-','–'),L.parent.id)+`<div class="list" style="--c:${L.c}">
+    <section class="item"><div class="wk"><button data-wk="${wk-1}" ${ks.includes(wk-1)?'':'disabled'} aria-label="Önceki hafta">‹</button><strong>${wk}. hafta</strong><button data-wk="${wk+1}" ${ks.includes(wk+1)?'':'disabled'} aria-label="Sonraki hafta">›</button></div>${rows||'<div class="empty">Bu haftanın maçları henüz belli değil.</div>'}</section>
+    <section class="item"><h4>Puan durumu</h4><table class="lg"><thead><tr><th></th><th class="t">Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>AV</th><th>P</th></tr></thead><tbody>${tb}</tbody></table><p class="by" style="margin-top:10px">Oynanan maçların sonuçlarından hesaplanır. Güncelleme: ${esc(SL.updated||'')}</p></section></div>`;
+  $('sec').querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>{league(L,+b.dataset.wk);});
+  view();
+};
+const baliNow=()=>new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Makassar'});
 const openLeaf=L=>{
-  const A=items(L.id);
-  $('sec').innerHTML=head(L.c,L.title,(L.parent?L.parent.title+' · ':'')+dayName(cur),L.parent?L.parent.id:'')+`<div class="list" style="--c:${L.c}">${A.length?A.map(card).join(''):'<div class="empty">Yeni haber yok</div>'}</div>`;
+  if(L.id==='superlig')return league(L);
+  const A=items(L.id);let pre='';
+  if(L.id==='besiktas')pre=bjkStrip();
+  if(L.id==='endonezya'&&D.bali)pre=`<div class="strip"><small>Bali şu an</small><b>${esc(D.bali.temp)}</b> · ${esc(D.bali.desc||'')} · yerel saat ${esc(baliNow())}</div>`;
+  $('sec').innerHTML=head(L.c,L.title,(L.parent?L.parent.title+' · ':'')+dayName(cur),L.parent?L.parent.id:'')+`<div class="list" style="--c:${L.c}">${pre}${A.length?A.map(card).join(''):'<div class="empty">Yeni haber yok</div>'}</div>`;
   view();
 };
 const view=()=>{$('home').hidden=true;document.querySelector('header').hidden=true;$('sec').hidden=false;scrollTo(0,0)};
@@ -137,7 +180,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('.tile');if(t){lo
 addEventListener('hashchange',route);
 (async()=>{
   try{const idx=window.PAN_DATA?window.PAN_DATA.index:await (await fetch('days.json?t='+Date.now(),{cache:'no-store'})).json();DAYS=(idx.days||[]).slice(-3)}catch(e){DAYS=[]}
-  pick('son24');
+  await loadSL();pick('son24');
 })();
 if('serviceWorker' in navigator&&!window.PAN_DATA)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

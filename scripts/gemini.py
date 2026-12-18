@@ -6,7 +6,7 @@ Günde 4 kez (09:00, 13:00, 18:00, 23:30):
 Ücretsiz sınır dolarsa ya da bir hata olursa durur; site o ana kadar hazır olanlarla çalışır."""
 import json, os, re, html, sys, time, urllib.request, urllib.error, urllib.parse, datetime as dt
 from html.parser import HTMLParser
-from common import DATA, TZ, wanted as _wanted, load, save, detail_of, sec_of, SECTIONS, is_bali
+from common import DATA, TZ, wanted as _wanted, load, save, detail_of, sec_of, SECTIONS, is_bali, interest_only, INTEREST_CAP, BLOCKED
 
 def want(v, s):
     sec = sec_of(v, s)
@@ -26,9 +26,10 @@ SEC_NAME = {"tr-gundem": "Türkiye gündem", "tr-siyaset": "Türkiye siyaset", "
             "kuzey-amerika": "Kuzey Amerika", "guney-amerika": "Güney Amerika", "avrupa": "Avrupa", "ortadogu": "Orta Doğu", "asya": "Asya",
             "afrika": "Afrika", "endonezya": "Endonezya", "ekonomi": "Dünya ekonomi", "besiktas": "Beşiktaş", "spor": "Spor",
             "teknoloji": "Teknoloji", "yz": "Yapay zekâ", "kripto": "Kripto"}
-DIGEST_GROUPS = [("Gündem", ["tr-gundem", "tr-kultur"]), ("Siyaset", ["tr-siyaset"]), ("Ekonomi", ["tr-ekonomi", "ekonomi", "kripto"]),
+DIGEST_GROUPS = [("Gündem", ["tr-gundem"]), ("Siyaset", ["tr-siyaset"]), ("Ekonomi", ["tr-ekonomi", "ekonomi", "kripto"]),
                  ("Dünya", ["kuzey-amerika", "guney-amerika", "avrupa", "ortadogu", "asya", "afrika", "endonezya"]),
-                 ("Spor", ["spor"]), ("Beşiktaş", ["besiktas"]), ("Teknoloji ve yapay zekâ", ["teknoloji", "yz"])]
+                 ("Spor", ["spor"]), ("Beşiktaş", ["besiktas"]), ("Teknoloji ve yapay zekâ", ["teknoloji", "yz"]),
+                 ("Kültür ve sanat", ["tr-kultur"])]
 
 class Stop(Exception):
     """Ücretsiz sınır doldu ya da anahtar çalışmıyor: bu çalışmada dur."""
@@ -97,7 +98,7 @@ def ask(prompt, tokens=2000):
         return None
 
 # ---------- 1) önem puanı ve tekrar ----------
-SCORE_V = 4
+SCORE_V = 5
 SCORE_RULES = (
     "Türkiye'de yaşayan bir okur için haber sitesi hazırlıyorsun. Ölçün şu: 'Bu haber, Özet Geç gibi günün en önemli haberlerini veren "
     "bir günlük özette yer alır mı?' Her yeni haber (N kodlu) için 1-10 arası puan ver.\n"
@@ -112,19 +113,27 @@ SCORE_RULES = (
     "sıradan maç önü haberleri, oyuncu demeçleri, küçük kulüpler, alt ligler, kadro tahminleri 1-4.\n"
     "Beşiktaş: maç sonucu, transfer, sakatlık, teknik direktör ve yönetim kararı gibi gerçek gelişmeler 6 ve üzeri; hakem, yayın, antrenman 1-3.\n"
     "Kripto: sadece piyasayı ya da düzenlemeyi derinden etkileyen çok büyük gelişmeler 8+; fiyat yorumları, coin tanıtımları, tahminler 1-3.\n"
+    "Kültür ve sanat (tr-kultur): ölçü daha geniş. Önemli sergi, bienal, festival, konser, tiyatro-opera-bale prömiyeri, film ve müzik ödülleri, "
+    "önemli sanatçı haberleri (ölüm, yeni albüm, dünya turnesi, İstanbul konseri) 6 ve üzeri. Okurun özel ilgisi: rock, metal, klasik ve elektronik müzik; "
+    "Zorlu PSM, İKSV festivalleri (Caz, Film, Müzik, Tiyatro), İstanbul Bienali, Contemporary Istanbul gibi büyük sanat etkinlikleri. Bunlarla ilgili kayda değer "
+    "haberlere +1 ver. Küçük, yerel ve sıradan etkinlik duyuruları, dizi ve magazin 1-3.\n"
+    "İlginçlik (i): her haber için ayrıca 1-10 arası 'merak uyandırma' puanı ver. Önemli olmasa da insanların 'aa, bak şuna' diyeceği, sohbette anlatılacak "
+    "iyi ya da kötü ilginç haberler 8+ (örnek: 'Türkiye'de en çok sipariş edilen yemek lahmacun oldu', ilginç bir araştırma sonucu, sıra dışı bir rekor, "
+    "beklenmedik bir olay). Tarif, magazin, ünlü hayatı, maç yayın saati, reklam ve sıradan duyuru ilginç DEĞİLDİR (1-3).\n"
     "Endonezya: aynı ölçü geçerli (ülke çapında önemli ya da günlük özete girecek kadar ilgi çekici olanlar 7+).\n"
     "Bölüm (s): haberin İÇERİĞİNE bakarak, olay hangi ülkede/bölgede geçiyorsa ona göre şu kodlardan birini seç (yayınlandığı kaynak önemli değil; "
     "örneğin bir Endonezya gazetesindeki ABD haberi kuzey-amerika olur): "
-    "tr-gundem (Türkiye genel), tr-siyaset (Türkiye siyaset ve yargı), tr-ekonomi (Türkiye ekonomisi), tr-kultur (Türkiye kültür-sanat), "
+    "tr-gundem (Türkiye genel), tr-siyaset (Türkiye siyaset ve yargı), tr-ekonomi (Türkiye ekonomisi), tr-kultur (kültür, sanat, müzik, sinema, etkinlik; Türkiye ve dünya), "
     "kuzey-amerika, guney-amerika, avrupa (Rusya-Ukrayna dahil), ortadogu (İran dahil), asya (Avustralya dahil), afrika, endonezya (Endonezya ve Bali), "
     "ekonomi (dünya ekonomisi ve piyasalar), besiktas, spor, teknoloji, yz (yapay zekâ), kripto.\n"
     "Tekrar: yeni haber, listedeki önceki bir haberle (K kodlu ya da kendinden önceki N kodlu) AYNI GELİŞMEYİ anlatıyorsa (farklı kaynak, farklı dil olsa bile) "
     "dup alanına o kodu yaz. Aynı konuda YENİ bir gelişme (yeni karar, yeni açıklama, sonuç, yeni olay) tekrar değildir; dup null olur.\n"
-    "Sadece JSON dizi döndür, her N için bir öğe: [{\"n\":0,\"p\":7,\"s\":\"tr-siyaset\",\"dup\":null}]")
+    "Sadece JSON dizi döndür, her N için bir öğe: [{\"n\":0,\"p\":7,\"i\":3,\"s\":\"tr-siyaset\",\"dup\":null}]")
 
 def score(pool, scores):
     days = {v.get("day") for v in pool.values()}  # havuzda yalnızca son 3 gün var
-    new = [k for k, v in pool.items() if scores.get(k, {}).get("v") != SCORE_V]
+    # Türkçe haberler yeni ölçüyle yeniden puanlanır; yabancı haberlerin önceki (4.) puanı geçerli kalır
+    new = [k for k, v in pool.items() if scores.get(k, {}).get("v") != SCORE_V and not (scores.get(k, {}).get("v") == 4 and v.get("lang") == "en")]
     new.sort(key=lambda k: pool[k]["ts"])
     done = 0
     for i in range(0, len(new), SCORE_BATCH):
@@ -160,7 +169,11 @@ def score(pool, scores):
             except Exception:
                 p = 1
             s = r.get("s") if r.get("s") in SECTIONS else pool[k]["sec"]
-            scores[k] = {"p": p, "dup": d, "s": s, "v": SCORE_V}
+            try:
+                i = max(1, min(10, int(r.get("i", 1))))
+            except Exception:
+                i = 1
+            scores[k] = {"p": p, "i": i, "dup": d, "s": s, "v": SCORE_V}
             done += 1
         save(DATA / "score-cache.json", scores)
     return done
@@ -241,6 +254,14 @@ def matches(orig, text):
 def summaries(pool, scores, details):
     fails = load(DATA / "detail-fail.json", {})
     todo = [k for k, v in pool.items() if want(v, scores.get(k)) and not detail_of(details.get(k)).get("text") and fails.get(k, 0) < 2]
+    fun = {}
+    for k in [k for k in todo if interest_only(sec_of(pool[k], scores[k]), scores[k])]:
+        fun.setdefault((pool[k]["day"], sec_of(pool[k], scores[k])), []).append(k)
+    drop = set()
+    for ks in fun.values():  # ilginç haberlerden gün ve bölüm başına sadece en ilginç 5'inin özeti yazılır
+        ks.sort(key=lambda k: -scores[k].get("i", 0))
+        drop.update(ks[INTEREST_CAP:])
+    todo = [k for k in todo if k not in drop]
     todo.sort(key=lambda k: (pool[k]["day"] == TODAY, scores[k].get("p", 0), pool[k]["ts"]), reverse=True)
     todo = todo[:MAX_SUM]
     done = 0
@@ -277,6 +298,8 @@ def summaries(pool, scores, details):
     for k in todo:
         v = pool[k]
         u, text = real_url(v), ""
+        if u and BLOCKED.search(u):
+            fails[k] = 9; continue  # Google Haberler üzerinden hükümet yanlısı kaynak geldiyse kullanılmaz
         if u:
             try:
                 text = article(u)
@@ -300,7 +323,7 @@ def summaries(pool, scores, details):
 # ---------- 3) Günün Özeti ----------
 DIGEST_RULES = (
     "Aşağıdaki haberlerden 'Özet Geç' tarzında bir özet hazırla. Toplam {n} madde seç (en önemliler), 40'ı kesinlikle geçme; tek bir başlığa 12'den fazla madde koyma. Konu başlıkları sırayla: "
-    "Gündem, Siyaset, Ekonomi, Dünya, Spor, Beşiktaş, Teknoloji ve yapay zekâ. Haberi olmayan başlığı atla. "
+    "Gündem, Siyaset, Ekonomi, Dünya, Spor, Beşiktaş, Teknoloji ve yapay zekâ, Kültür ve sanat. Haberi olmayan başlığı atla. "
     "Her madde TEK cümle olsun ama asıl bilgiyi içersin: rakam, isim, karar, sonuç (örnek: 'Merkez Bankası politika faizini yüzde 37'de sabit tuttu.'). "
     "En önemli 8-10 maddenin altına 2-3 kısa ek madde (b) yaz: ayrıntı, rakam, tepki ya da sonraki adım. Diğerlerinde b boş dizi olsun. "
     "Aynı olayı iki kez yazma. Tarafsız ol, yorum ekleme, verilen metinde olmayan bilgi ekleme; kişi, unvan ve parti adlarını sadece metindeki gibi yaz. "
