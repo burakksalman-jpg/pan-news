@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#FBF7F1,#141210);--ink:light-dark(#1C1714,#F3ECE3);--soft:light-dark(#6E625A,#B3A79D);--line:light-dark(#EAE1D6,#2B2622);--card:light-dark(#FFFFFF,#1E1B18);--or:#E2622B;--beige:#F2E6D4}
+:root{color-scheme:light dark;--bg:light-dark(#FBF7F1,#141210);--ink:light-dark(#9E3F17,#F3ECE3);--soft:light-dark(#6E625A,#B3A79D);--line:light-dark(#EAE1D6,#2B2622);--card:light-dark(#FFFFFF,#1E1B18);--or:#E2622B;--beige:#F2E6D4}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -107,14 +107,14 @@ footer{padding:0 16px 40px;max-width:760px;margin:0 auto;font-size:13px;color:va
 
 <script>
 {
-const TREE=[
- {id:'turkiye',title:'Türkiye haberleri',c:'#D9452B',kids:[['tr-gundem','Gündem','#D9452B'],['tr-siyaset','Siyaset','#B83A55'],['tr-ekonomi','Ekonomi','#0E7A68']]},
- {id:'dunya',title:'Dünya haberleri',c:'#2F66D0',kids:[['kuzey-amerika','Kuzey Amerika','#2F66D0'],['guney-amerika','Güney Amerika','#178A5A'],['avrupa','Avrupa','#3949B8'],['ortadogu','Orta Doğu','#B7791F'],['asya','Asya','#C2375C'],['afrika','Afrika','#9A5B1E'],['endonezya','Endonezya ve Bali','#138A6E'],['ekonomi','Dünya ekonomisi','#0E7A68']]},
- {id:'tr-kultur',title:'Kültür ve sanat',c:'#C0661B'},
- {id:'teknoloji',title:'Teknoloji',c:'#5B47C9'},
- {id:'yz',title:'Yapay zekâ',c:'#7E37C4'},
- {id:'sporlar',title:'Spor haberleri',c:'#23853A',kids:[['besiktas','Beşiktaş','#2B2B2E'],['superlig','Süper Lig','#B3202A'],['spor','Genel spor','#23853A']]},
- {id:'kripto',title:'Kripto',c:'#A8641A'},
+const TREE=[ // Toprak tonları: hepsi aynı koyulukta, kısık ve doğal renkler
+ {id:'turkiye',title:'Türkiye haberleri',c:'#A4472F',kids:[['tr-gundem','Gündem','#A4472F'],['tr-siyaset','Siyaset','#86393C'],['tr-ekonomi','Ekonomi','#55684A']]},
+ {id:'dunya',title:'Dünya haberleri',c:'#2D4560',kids:[['kuzey-amerika','Kuzey Amerika','#2D4560'],['guney-amerika','Güney Amerika','#466146'],['avrupa','Avrupa','#3B4A6E'],['ortadogu','Orta Doğu','#8C6A2C'],['asya','Asya','#7A3D4D'],['afrika','Afrika','#8A5532'],['endonezya','Endonezya ve Bali','#2F6A62'],['ekonomi','Dünya ekonomisi','#4F5D3C']]},
+ {id:'tr-kultur',title:'Kültür ve sanat',c:'#A67A28'},
+ {id:'teknoloji',title:'Teknoloji',c:'#4B5661'},
+ {id:'yz',title:'Yapay zekâ',c:'#5E3F5C'},
+ {id:'sporlar',title:'Spor haberleri',c:'#4D6135',kids:[['besiktas','Beşiktaş','#2B2B2E'],['superlig','Süper Lig','#8A2F2F'],['spor','Genel spor','#4D6135']]},
+ {id:'kripto',title:'Kripto',c:'#8C5A2B'},
 ];
 const LEAF={};TREE.forEach(t=>{if(t.kids)t.kids.forEach(([id,title,c])=>LEAF[id]={id,title,c,parent:t});else LEAF[t.id]={id:t.id,title:t.title,c:t.c}});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -133,7 +133,7 @@ const mtxt=m=>m.done?`${esc(m.home)} ${m.hs}–${m.as} ${esc(m.away)}`:`${esc(m.
 const bjkStrip=()=>{const b=bjk();if(!b||(!b.last&&!b.next))return '';return `<div class="strip">${b.last?`<small>Son maç</small>${mtxt(b.last)}`:''}${b.next?`<small style="margin-top:8px">Sıradaki maç</small><b>${mtxt(b.next)}</b> · ${esc(trDay(b.next.ts))} ${esc(b.next.time)}`:''}</div>`};
 const items=id=>(D&&D.sections&&D.sections[id])||[];
 const count=t=>t.kids?t.kids.reduce((n,[id])=>n+items(id).length,0):items(t.id).length;
-const slTile=()=>`<button class="tile" data-s="superlig" style="--c:#B3202A"><h3>Süper Lig</h3><span class="n">${SL&&SL.current?esc(SL.current)+'. hafta':''}</span><p>Puan durumu, haftanın maçları ve skorlar</p></button>`;
+const slTile=()=>`<button class="tile" data-s="superlig" style="--c:#8A2F2F"><h3>Süper Lig</h3><span class="n">${SL&&SL.current?esc(SL.current)+'. hafta':''}</span><p>Puan durumu, haftanın maçları ve skorlar</p></button>`;
 const top=id=>items(id)[0];
 const first=t=>{if(!t.kids)return top(t.id);let b=null;t.kids.forEach(([id])=>{const x=top(id);if(x&&(!b||x.ts>b.ts))b=x});return b};
 const load=async iso=>{if(window.PAN_DATA)return window.PAN_DATA.days[iso];const r=await fetch('data/'+iso+'.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r.json()};
@@ -157,8 +157,8 @@ const drawTicker=()=>{
 const drawHome=()=>{drawTicker();
   const W=D.weather;$('wx').innerHTML=W?`<a href="${ACCU}" target="_blank" rel="noopener noreferrer" aria-label="İstanbul hava durumu, AccuWeather'da aç"><strong>${esc(W.temp)}</strong>${esc(W.desc)}<br>${esc(W.range||'')} ›</a>`:'';
   let h='';const g=D.digest;
-  if(g?.sections?.length){const nd=g.sections.reduce((n,s)=>n+(s.items||[]).length,0);h+=`<button class="tile wide dg" data-s="ozet" style="--c:#1C1714"><span class="g">${esc(dayName(g.date||cur,true))} · ${esc(g.time||'')} · ${esc(g.label||'')}</span><h3>Günün Özeti</h3><span class="n">${nd}</span><p>Günün en önemli haberleri, kısa kısa</p></button>`}
-  else h+=`<button class="tile wide dg none" data-s="" style="--c:#1C1714"><h3>Günün Özeti</h3><p>Özet sabah 09:00'da ve akşam 23:30'da hazırlanır.</p></button>`;
+  if(g?.sections?.length){const nd=g.sections.reduce((n,s)=>n+(s.items||[]).length,0);h+=`<button class="tile wide dg" data-s="ozet" style="--c:#9E3F17"><span class="g">${esc(dayName(g.date||cur,true))} · ${esc(g.time||'')} · ${esc(g.label||'')}</span><h3>Günün Özeti</h3><span class="n">${nd}</span><p>Günün en önemli haberleri, kısa kısa</p></button>`}
+  else h+=`<button class="tile wide dg none" data-s="" style="--c:#9E3F17"><h3>Günün Özeti</h3><p>Özet sabah 09:00'da ve akşam 23:30'da hazırlanır.</p></button>`;
   const b=bjk();
   h+=`<div class="grid">${TREE.map(t=>t.id==='sporlar'&&b&&b.next?tile(t.id,t.title,t.c,count(t),{title:'Sıradaki: '+b.next.home+' – '+b.next.away+' · '+trDay(b.next.ts)+' '+b.next.time},t.kids.length+' başlık',false):tile(t.id,t.title,t.c,count(t),first(t),t.kids?t.kids.length+' başlık':'',false)).join('')}</div>`;
   if(D.status==='error')h+='<div class="empty">Bu günün haberleri yüklenemedi.</div>';
@@ -196,7 +196,7 @@ const openLeaf=L=>{
 const view=()=>{$('home').hidden=true;document.querySelector('header').hidden=true;$('sec').hidden=false;scrollTo(0,0)};
 const show=()=>{$('sec').hidden=true;$('home').hidden=false;document.querySelector('header').hidden=false};
 const dgi=i=>typeof i==='string'?`<li>${esc(i)}</li>`:`<li>${esc(i.t)}${(i.b||[]).length?`<ul class="sub">${i.b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</li>`;
-const openDigest=()=>{const g=D.digest;$('sec').innerHTML=head('#1C1714','Günün Özeti',dayName(g.date||cur,true)+' · '+(g.time||'')+(g.label?' · '+g.label:''),'')+`<div class="list dgl">${g.sections.map(x=>`<section class="item" style="--c:#E2622B"><h4>${esc(x.title)}</h4><ul>${(x.items||[]).map(dgi).join('')}</ul></section>`).join('')}</div>`;view()};
+const openDigest=()=>{const g=D.digest;$('sec').innerHTML=head('#9E3F17','Günün Özeti',dayName(g.date||cur,true)+' · '+(g.time||'')+(g.label?' · '+g.label:''),'')+`<div class="list dgl">${g.sections.map(x=>`<section class="item" style="--c:#E2622B"><h4>${esc(x.title)}</h4><ul>${(x.items||[]).map(dgi).join('')}</ul></section>`).join('')}</div>`;view()};
 const route=()=>{const id=location.hash.slice(1);if(!id||!D)return show();if(id==='ozet'&&D.digest)return openDigest();const g=TREE.find(t=>t.id===id&&t.kids);if(g)return openGroup(g);if(LEAF[id])return openLeaf(LEAF[id]);show()};
 const pick=async iso=>{cur=iso;drawDays();$('note').hidden=true;try{D=await load(iso)}catch(e){if(iso==='son24'&&DAYS.length)return pick(DAYS[DAYS.length-1]);D={status:'error',sections:{}}}drawHome();route()};
 $('days').addEventListener('click',e=>{const b=e.target.closest('button');if(b){if(location.hash)history.replaceState(null,'',location.pathname);pick(b.dataset.d)}});

@@ -32,6 +32,7 @@ Pan News, Burak'ın tek haber kaynağı. Açtığında günü ve dünyayı başk
 - En üstte Günün Özeti kartı olsun, üzerinde hem tarih hem saat yazsın. Altındaki "Günün öne çıkanları" kutusu kalksın; aynı işi iki kez yapan hiçbir parça olmasın.
 - Tüm kartlar ve alt başlıklar her zaman görünsün. Haberi olmayan alt başlıkta "Yeni haber yok" yazsın. Sayılar doğru olsun.
 - Sade, düzenli, tutarlı olsun. Gereksiz tekrar ve karmaşa olmasın.
+- Kart renkleri toprak tonlarındadır (kiremit, gece mavisi, hardal, zeytin, mürdüm, arduvaz, bakır); hepsi aynı koyulukta, kısık ve doğal. Günün Özeti kartı logodaki turuncunun koyu tonundadır. Parlak, canlı renk kullanılmaz.
 - Spor haberlerinin içinde Süper Lig başlığı olsun: puan durumu, haftanın maçları (ör. "17. hafta"), oynanan maçların skorları ve haftalar arasında geçilebilen tüm fikstür. Bu bilgiler hazır veriden gelir, yapay zekâya yazdırılmaz.
 - Beşiktaş'ın son maçı ve sıradaki maçı Spor kartında ve Beşiktaş başlığında görünsün.
 - Endonezya ve Bali başlığında Bali'nin hava durumu ve yerel saati görünsün.
