@@ -116,7 +116,8 @@ header{background:var(--or);color:var(--beige);padding:calc(env(safe-area-inset-
 .wk button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;min-width:44px;min-height:40px;font-weight:700}
 .wk button:disabled{opacity:.35}.wk strong{font-size:17px}
 .mt{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
-.mt .h{text-align:right}.mt .s{min-width:58px;text-align:center;font-weight:800;font-feature-settings:"tnum";background:var(--bg);border-radius:8px;padding:4px 6px}
+.mt .h{text-align:right}
+a.mt{color:inherit;text-decoration:none}a.mt:active{background:var(--bg)}.mt .s{min-width:58px;text-align:center;font-weight:800;font-feature-settings:"tnum";background:var(--bg);border-radius:8px;padding:4px 6px}
 .mt .s.ns{font-weight:600;font-size:13px;color:var(--soft)}.mt.me{font-weight:700}
 .md{font-size:12px;font-weight:700;color:var(--soft);margin:14px 0 2px;text-transform:capitalize}
 .live{color:#D23A2A}
@@ -151,7 +152,10 @@ const loadSL=async()=>{if(SL)return SL;try{SL=await (await fetch('data/superlig.
 const trDay=ts=>new Date(ts*1000).toLocaleDateString('tr-TR',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Istanbul'});
 const bjk=()=>{if(!SL||!SL.rounds)return null;const all=Object.values(SL.rounds).flat().filter(m=>m.home===ME||m.away===ME).sort((a,b)=>a.ts-b.ts);const last=[...all].reverse().find(m=>m.done),next=all.find(m=>!m.done&&!m.postponed);return{last,next}};
 const mtxt=m=>m.done?`${esc(m.home)} ${m.hs}–${m.as} ${esc(m.away)}`:`${esc(m.home)} – ${esc(m.away)}`;
-const bjkStrip=()=>{const b=bjk();if(!b||(!b.last&&!b.next))return '';return `<div class="strip">${b.last?`<small>Son maç</small>${mtxt(b.last)}`:''}${b.next?`<small style="margin-top:8px">Sıradaki maç</small><b>${mtxt(b.next)}</b> · ${esc(trDay(b.next.ts))} ${esc(b.next.time)}`:''}</div>`};
+const friOf=ts=>{const d=new Date(ts*1000);const back=(d.getDay()+2)%7;d.setDate(d.getDate()-back);return d.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})};
+const gq=m=>'https://www.google.com/search?q='+encodeURIComponent(m.home+' '+m.away+' maç '+new Date(m.ts*1000).toLocaleDateString('tr-TR'));
+const when=m=>m.tbd?'Program açıklanmadı · hafta '+friOf(m.ts)+' Cuma başlıyor':trDay(m.ts)+' '+m.time;
+const bjkStrip=()=>{const b=bjk();if(!b||(!b.last&&!b.next))return '';return `<div class="strip">${b.last?`<small>Son maç</small>${mtxt(b.last)}`:''}${b.next?`<small style="margin-top:8px">Sıradaki maç</small><b>${mtxt(b.next)}</b> · ${esc(when(b.next))}`:''}</div>`};
 const items=id=>(D&&D.sections&&D.sections[id])||[];
 const count=t=>t.kids?t.kids.reduce((n,[id])=>n+items(id).length,0):items(t.id).length;
 const slTile=()=>`<button class="tile" data-s="superlig" style="--c:#8A2F2F"><span class="g">${SL&&SL.current?esc(SL.current)+'. hafta':'&nbsp;'}</span><h3>Süper Lig</h3><p>Puan durumu, haftanın maçları ve skorlar</p></button>`;
@@ -183,7 +187,7 @@ const drawHome=()=>{drawTicker();
   if(g?.sections?.length){const nd=g.sections.reduce((n,s)=>n+(s.items||[]).length,0);h+=`<button class="tile wide dg" data-s="ozet" style="--c:#9E3F17"><span class="g">${esc(dayName(g.date||cur,true))} · ${esc(g.time||'')} · ${esc(g.label||'')} · ${nd} madde</span><h3>Günün Özeti</h3><p>Günün bütün haberleri, kısa kısa</p></button>`}
   else h+=`<button class="tile wide dg none" data-s="" style="--c:#9E3F17"><h3>Günün Özeti</h3><p>Özet sabah 09:00'da ve akşam 23:30'da hazırlanır.</p></button>`;
   const b=bjk();
-  h+=`<div class="grid">${TREE.map(t=>t.id==='sporlar'&&b&&b.next?tile(t.id,t.title,t.c,count(t),{title:'Sıradaki: '+b.next.home+' – '+b.next.away+' · '+trDay(b.next.ts)+' '+b.next.time},t.kids.length+' başlık',false):tile(t.id,t.title,t.c,count(t),first(t),t.kids?t.kids.length+' başlık':'',false)).join('')}</div>`;
+  h+=`<div class="grid">${TREE.map(t=>t.id==='sporlar'&&b&&b.next?tile(t.id,t.title,t.c,count(t),{title:'Sıradaki: '+b.next.home+' – '+b.next.away+' · '+(b.next.tbd?'tarih açıklanmadı':trDay(b.next.ts)+' '+b.next.time)},t.kids.length+' başlık',false):tile(t.id,t.title,t.c,count(t),first(t),t.kids?t.kids.length+' başlık':'',false)).join('')}</div>`;
   if(D.status==='error')h+='<div class="empty">Bu günün haberleri yüklenemedi.</div>';
   h+=`<button class="shr" id="shr" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg>PAN news'i paylaş</button>`;
   $('home').innerHTML=h;
@@ -201,8 +205,8 @@ const league=(L,wk)=>{
   if(!SL||!SL.rounds||!SL.table){$('sec').innerHTML=head(L.c,L.title,L.parent.title,L.parent.id)+'<div class="list"><div class="empty">Süper Lig bilgisi şu an alınamadı.</div></div>';return view()}
   const ks=Object.keys(SL.rounds).map(Number).sort((a,b)=>a-b);wk=wk||SL.current||ks[0];
   const ms=(SL.rounds[wk]||[]).slice().sort((a,b)=>a.ts-b.ts);let md='',rows='';
-  ms.forEach(m=>{const d=trDay(m.ts);if(d!==md){rows+=`<div class="md">${esc(d)}</div>`;md=d}const me=m.home===ME||m.away===ME;
-    rows+=`<div class="mt${me?' me':''}"><span class="h">${esc(m.home)}</span><span class="s${m.done||m.live?'':' ns'}${m.live?' live':''}">${m.done||m.live?m.hs+' – '+m.as:(m.postponed?'Ertelendi':esc(m.time))}</span><span>${esc(m.away)}</span></div>`});
+  ms.forEach(m=>{const d=m.tbd?'Program henüz açıklanmadı · Hafta '+friOf(m.ts)+' Cuma başlıyor':trDay(m.ts);if(d!==md){rows+=`<div class="md">${esc(d)}</div>`;md=d}const me=m.home===ME||m.away===ME;
+    rows+=`<a class="mt${me?' me':''}" href="${gq(m)}" target="_blank" rel="noopener noreferrer"><span class="h">${esc(m.home)}</span><span class="s${m.done||m.live?'':' ns'}${m.live?' live':''}">${m.done||m.live?m.hs+' – '+m.as:(m.postponed?'Ertelendi':m.tbd?'–':esc(m.time))}</span><span>${esc(m.away)}</span></a>`});
   const tb=SL.table.map(x=>`<tr${x.team===ME?' class="me"':''}><td class="r">${x.rank}</td><td class="t">${esc(x.team)}</td><td>${x.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td>${x.gd>0?'+':''}${x.gd}</td><td class="p">${x.pts}</td></tr>`).join('');
   $('sec').innerHTML=head(L.c,L.title,L.parent.title+' · '+(SL.season||'').replace('-','–'),L.parent.id)+`<div class="list" style="--c:${L.c}">
     <section class="item"><div class="wk"><button data-wk="${wk-1}" ${ks.includes(wk-1)?'':'disabled'} aria-label="Önceki hafta">‹</button><strong>${wk}. hafta</strong><button data-wk="${wk+1}" ${ks.includes(wk+1)?'':'disabled'} aria-label="Sonraki hafta">›</button></div>${rows||'<div class="empty">Bu haftanın maçları henüz belli değil.</div>'}</section>

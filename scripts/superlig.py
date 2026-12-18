@@ -103,6 +103,11 @@ def main():
             print("Not: hesaplanan ilk sıralar resmi tablodan farklı:", off, [x["team"] for x in tbl[:5]])
     except Exception:
         pass
+    # Programı açıklanmamış hafta: kaynak bütün maçlara aynı geçici saati (pazar 15:00) yazıyor
+    for ms in rounds.values():
+        tbd = len(ms) > 3 and not any(m["done"] or m["live"] for m in ms) and len({m["ts"] for m in ms}) == 1
+        for m in ms:
+            m["tbd"] = tbd
     save(DATA / "superlig.json", {"season": season, "current": cur, "updated": NOW.strftime("%d.%m %H:%M"),
                                   "table": tbl, "rounds": rounds, "official_top": check})
     print(f"Süper Lig: {got} hafta güncellendi, güncel hafta {cur}, {len(tbl)} takım")
