@@ -248,6 +248,7 @@ SUM_RULES = ("Aşağıda haber makaleleri var. Her biri için, okuyan kişi kayn
              "Yalnızca haberi anlat: 'metinde bilgi yok', 'makalede belirtilmedi' gibi kendi notlarını ASLA yazma. "
              "Yabancı dildeki (İngilizce, Endonezce vb.) haberler için kısa, doğal bir Türkçe başlık da yaz (en fazla 14 kelime). Başlık ve özet TAMAMEN Türkçe olmalı; orijinal dilden kelime bırakma, başlığı kısaltıp aynen kopyalama. Marka, restoran, şirket, kişi ve yer adlarını çevirme, anlamını değiştirme (örnek: 'nüde Bali' bir restoranın adıdır, 'çıplak' diye çevrilmez). Türkçe haberlerde title boş kalsın. "
              "Metin bir reklam ya da tanıtım yazısıysa (sponsorlu içerik, bir işletmenin övgüsü) summary boş kalsın. "
+             "Kişi, unvan ve parti adlarını metinde nasıl yazıyorsa aynen yaz; kısaltma açma, tahmin etme (YENİ Parti ile Yeniden Refah Partisi ayrı partilerdir); metinde kişinin partisi yazmıyorsa parti yazma. "
              "Metin bir haberi anlatmıyorsa (reklam, liste, boş sayfa) ya da 3 cümlelik özet çıkaracak kadar bilgi yoksa summary boş kalsın. "
              "Sadece JSON dizi döndür: [{\"n\":0,\"title\":\"\",\"summary\":\"...\"}]")
 
