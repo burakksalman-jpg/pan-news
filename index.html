@@ -241,9 +241,9 @@ const share=async(title,text)=>{const full=text+'\n'+SITE;if(navigator.share){tr
 const brief=a=>{const t=(a.detail||a.summary||'').replace(/\s+/g,' ').trim();const ss=t.match(/[^.!?]+[.!?]+/g)||[t];let o='';for(const x of ss){if((o+x).length>320&&o)break;o+=x}return o.trim()};
 document.addEventListener('click',e=>{const b=e.target.closest('.shb');if(b){const a=SH[+b.dataset.sh];if(a)share(a.title,a.title+'\n\n'+brief(a)+'\n\nPAN news\'te oku:');return}if(e.target.closest('#shr'))share('PAN news','PAN news · günlük haber bülteni');});
 
-document.addEventListener('click',e=>{if(e.target.closest('a,.shb'))return;const it=e.target.closest('.item.cl');if(!it)return;if(it.classList.contains('open')&&!e.target.closest('.ar,.hd'))return;const o=it.classList.toggle('open');const b=it.querySelector('.ar');if(b)b.setAttribute('aria-expanded',o);const ph=it.querySelector('.bd .ph[data-src]');if(o&&ph){ph.src=ph.dataset.src;ph.removeAttribute('data-src')}if(!o&&it.getBoundingClientRect().top<0)it.scrollIntoView({block:'start'})});
+document.addEventListener('click',e=>{if(e.target.closest('a,.shb'))return;const it=e.target.closest('.item.cl');if(!it)return;if(it.classList.contains('open')&&!e.target.closest('.ar,.hd'))return;const o=it.classList.toggle('open');if(o)document.querySelectorAll('.item.cl.open').forEach(x=>{if(x!==it){x.classList.remove('open');const a=x.querySelector('.ar');if(a)a.setAttribute('aria-expanded',false)}});const b=it.querySelector('.ar');if(b)b.setAttribute('aria-expanded',o);const ph=it.querySelector('.bd .ph[data-src]');if(o&&ph){ph.src=ph.dataset.src;ph.removeAttribute('data-src')}if(it.getBoundingClientRect().top<0)it.scrollIntoView({block:'start'})});
 
-document.addEventListener('click',e=>{const h=e.target.closest('.dgl .dh');if(!h)return;const sct=h.closest('.dsec');const o=sct.classList.toggle('open');h.setAttribute('aria-expanded',o)});
+document.addEventListener('click',e=>{const h=e.target.closest('.dgl .dh');if(!h)return;const sct=h.closest('.dsec');const o=sct.classList.toggle('open');h.setAttribute('aria-expanded',o);if(o)document.querySelectorAll('.dsec.open').forEach(x=>{if(x!==sct){x.classList.remove('open');x.querySelector('.dh').setAttribute('aria-expanded',false)}});if(sct.getBoundingClientRect().top<0)sct.scrollIntoView({block:'start'})});
 </script>
 </body>
 </html>
