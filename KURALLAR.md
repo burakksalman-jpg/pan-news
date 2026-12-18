@@ -35,6 +35,8 @@ Pan News, Burak'ın tek haber kaynağı. Açtığında günü ve dünyayı başk
 - Spor haberlerinin içinde Süper Lig başlığı olsun: puan durumu, haftanın maçları (ör. "17. hafta"), oynanan maçların skorları ve haftalar arasında geçilebilen tüm fikstür. Bu bilgiler hazır veriden gelir, yapay zekâya yazdırılmaz.
 - Beşiktaş'ın son maçı ve sıradaki maçı Spor kartında ve Beşiktaş başlığında görünsün.
 - Endonezya ve Bali başlığında Bali'nin hava durumu ve yerel saati görünsün.
+- Günün Özeti'nin üstünde piyasa şeridi olsun: dolar, euro, gram altın, çeyrek altın, bitcoin (saat başı güncellenir, sadece Son 24 saat görünümünde).
+- İstanbul hava durumuna dokununca AccuWeather'ın İstanbul sayfası açılsın.
 
 ## Sınırlar
 
