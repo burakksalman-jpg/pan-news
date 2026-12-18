@@ -199,7 +199,18 @@ def article(url):
     seen, out = set(), []
     for t in p.ps:
         if t not in seen: seen.add(t); out.append(html.unescape(t))
-    return "\n".join(out)[:4500]
+    text = "\n".join(out)
+    if len(text) < 600:  # bazı siteler metni sayfanın içindeki makale bilgisinde verir
+        for m in re.finditer(r'"articleBody"\s*:\s*"((?:[^"\\]|\\.){300,})"', raw):
+            try:
+                body = json.loads('"' + m.group(1) + '"')
+            except Exception:
+                continue
+            body = re.sub(r"<[^>]+>", " ", html.unescape(body))
+            body = re.sub(r"\s+", " ", body).strip()
+            if len(body) > len(text):
+                text = body
+    return text[:4500]
 
 SUM_RULES = ("Aşağıda haber makaleleri var. Her biri için, okuyan kişi kaynağa hiç gitmeden olayın tamamını anlayacak şekilde 3-5 cümlelik Türkçe özet yaz. "
              "Ne oldu, kim, ne zaman, nerede, önemli rakamlar ve kararlar, kimin ne söylediği, sonrasında ne olacak (metin söylüyorsa). "
