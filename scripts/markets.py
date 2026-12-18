@@ -1,13 +1,19 @@
 """PAN news: piyasa şeridi (dolar, euro, gram altın, çeyrek altın, bitcoin). Gemini/Claude kullanmaz.
 Döviz ve altın: Truncgil (Kapalıçarşı satış fiyatları). Bitcoin: CoinGecko. Saat başı güncellenir."""
-import json, urllib.request, datetime as dt
+import json, time, urllib.request, datetime as dt
 from common import DATA, TZ, load, save
 
-UA = "Mozilla/5.0 (compatible; PAN-news-reader/1.0)"
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 
-def get(u):
-    with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": UA}), timeout=25) as r:
-        return json.loads(r.read().decode("utf-8"))
+def get(u, tries=3):
+    for i in range(tries):  # servis ara sıra bağlantıyı kesiyor: birkaç kez dene
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": UA, "Accept": "application/json"}), timeout=25) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except Exception:
+            if i == tries - 1:
+                raise
+            time.sleep(4)
 
 def tr(x, dec=2):
     s = f"{x:,.{dec}f}"
