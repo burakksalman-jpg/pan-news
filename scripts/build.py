@@ -29,6 +29,8 @@ FEEDS = [
     ("Kısa Dalga", "https://kisadalga.net/rss", "tr"),
     ("Kronos", "https://kronos34.news/feed/", "tr"),
     ("Independent Türkçe", "https://www.indyturk.com/rss.xml", "tr"),
+    ("T24", "https://news.google.com/rss/search?q=site:t24.com.tr+when:1d&hl=tr&gl=TR&ceid=TR:tr", "tr"),
+    ("Aposto", "https://news.google.com/rss/search?q=site:aposto.com+when:2d&hl=tr&gl=TR&ceid=TR:tr", "tr"),
     ("Cumhuriyet Kültür", "https://www.cumhuriyet.com.tr/rss/kultur-sanat.xml", "tr"),
     ("Sanatatak", "https://www.sanatatak.com/feed", "tr"),
     ("Arkitera", "https://www.arkitera.com/feed/", "tr"),

@@ -128,7 +128,9 @@ const slTile=()=>`<button class="tile" data-s="superlig" style="--c:#B3202A"><h3
 const top=id=>items(id)[0];
 const first=t=>{if(!t.kids)return top(t.id);let b=null;t.kids.forEach(([id])=>{const x=top(id);if(x&&(!b||x.ts>b.ts))b=x});return b};
 const load=async iso=>{if(window.PAN_DATA)return window.PAN_DATA.days[iso];const r=await fetch('data/'+iso+'.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r.json()};
-const drawDays=()=>{$('days').innerHTML=['son24',...DAYS.slice().reverse()].map(iso=>`<button data-d="${esc(iso)}" aria-pressed="${iso===cur}">${iso==='son24'?'Son 24 saat':(iso===todayIso()?'Bugün · ':'')+esc(dayName(iso,true))}</button>`).join('')};
+const yIso=()=>{const n=new Date(Date.now()-864e5);return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
+// Son 24 saat her zaman en güncel görünüm; tarih düğmeleri sadece geçmiş günler içindir (bugün zaten son 24 saatin içinde)
+const drawDays=()=>{$('days').innerHTML=['son24',...DAYS.filter(d=>d!==todayIso()).reverse()].map(iso=>`<button data-d="${esc(iso)}" aria-pressed="${iso===cur}">${iso==='son24'?'Son 24 saat':(iso===yIso()?'Dün · ':'')+esc(dayName(iso,true))}</button>`).join('')};
 const tile=(id,title,c,n,f,group,wide)=>`<button class="tile${wide?' wide':''}${n?'':' none'}" data-s="${esc(id)}" style="--c:${c}">${group?`<span class="g">${esc(group)}</span>`:''}<h3>${esc(title)}</h3><span class="n">${n}</span><p>${f?esc(f.title):'Yeni haber yok'}</p></button>`;
 const drawHome=()=>{
   const W=D.weather;$('wx').innerHTML=W?`<strong>${esc(W.temp)}</strong>${esc(W.desc)}<br>${esc(W.range||'')}`:'';
