@@ -97,7 +97,7 @@ def ask(prompt, tokens=2000):
         return None
 
 # ---------- 1) önem puanı ve tekrar ----------
-SCORE_V = 3
+SCORE_V = 4
 SCORE_RULES = (
     "Türkiye'de yaşayan bir okur için haber sitesi hazırlıyorsun. Ölçün şu: 'Bu haber, Özet Geç gibi günün en önemli haberlerini veren "
     "bir günlük özette yer alır mı?' Her yeni haber (N kodlu) için 1-10 arası puan ver.\n"
@@ -113,7 +113,8 @@ SCORE_RULES = (
     "Beşiktaş: maç sonucu, transfer, sakatlık, teknik direktör ve yönetim kararı gibi gerçek gelişmeler 6 ve üzeri; hakem, yayın, antrenman 1-3.\n"
     "Kripto: sadece piyasayı ya da düzenlemeyi derinden etkileyen çok büyük gelişmeler 8+; fiyat yorumları, coin tanıtımları, tahminler 1-3.\n"
     "Endonezya: aynı ölçü geçerli (ülke çapında önemli ya da günlük özete girecek kadar ilgi çekici olanlar 7+).\n"
-    "Bölüm (s): haberin İÇERİĞİNE bakarak (kaynağına göre değil) şu kodlardan birini seç: "
+    "Bölüm (s): haberin İÇERİĞİNE bakarak, olay hangi ülkede/bölgede geçiyorsa ona göre şu kodlardan birini seç (yayınlandığı kaynak önemli değil; "
+    "örneğin bir Endonezya gazetesindeki ABD haberi kuzey-amerika olur): "
     "tr-gundem (Türkiye genel), tr-siyaset (Türkiye siyaset ve yargı), tr-ekonomi (Türkiye ekonomisi), tr-kultur (Türkiye kültür-sanat), "
     "kuzey-amerika, guney-amerika, avrupa (Rusya-Ukrayna dahil), ortadogu (İran dahil), asya (Avustralya dahil), afrika, endonezya (Endonezya ve Bali), "
     "ekonomi (dünya ekonomisi ve piyasalar), besiktas, spor, teknoloji, yz (yapay zekâ), kripto.\n"
@@ -132,7 +133,7 @@ def score(pool, scores):
         kept.sort(key=lambda k: -scores[k].get("p", 0))
         kept = kept[:150]
         lines = ["Daha önce seçilmiş haberler:"] + [f"K{j}: {pool[k]['title']}" for j, k in enumerate(kept)]
-        lines += ["", "Yeni haberler:"] + [f"N{j} [{SEC_NAME.get(pool[k]['sec'], pool[k]['sec'])}]: {pool[k]['title']}"
+        lines += ["", "Yeni haberler:"] + [f"N{j}: {pool[k]['title']}"
                                           + (f" — {pool[k]['summary'][:140]}" if pool[k].get("summary") else "") for j, k in enumerate(part)]
         res = ask(SCORE_RULES + "\n\n" + "\n".join(lines), tokens=4000)
         if not isinstance(res, list):
@@ -218,7 +219,7 @@ def article(url):
 
 SUM_RULES = ("Aşağıda haber makaleleri var. Her biri için, okuyan kişi kaynağa hiç gitmeden olayın tamamını anlayacak şekilde 3-5 cümlelik Türkçe özet yaz. "
              "Ne oldu, kim, ne zaman, nerede, önemli rakamlar ve kararlar, kimin ne söylediği, sonrasında ne olacak (metin söylüyorsa). "
-             "Kendi cümlelerinle yaz, metinden cümle kopyalama, tarafsız ol, yorum ve tahmin ekleme, metinde olmayan bilgi ekleme; haber bir iddiaysa bunu belirt. "
+             "Kişi adlarını, unvanları, parti ve kurum adlarını SADECE metinde yazdığı gibi kullan, bildiğinden ekleme. Kendi cümlelerinle yaz, metinden cümle kopyalama, tarafsız ol, yorum ve tahmin ekleme, metinde olmayan bilgi ekleme; haber bir iddiaysa bunu belirt. "
              "Yalnızca haberi anlat: 'metinde bilgi yok', 'makalede belirtilmedi' gibi kendi notlarını ASLA yazma. "
              "Yabancı dildeki haberler için kısa, doğal bir Türkçe başlık da yaz (en fazla 14 kelime; marka, kişi ve yer adlarını çevirme); Türkçe haberlerde title boş kalsın. "
              "Metin bir haberi anlatmıyorsa (reklam, liste, boş sayfa) ya da 3 cümlelik özet çıkaracak kadar bilgi yoksa summary boş kalsın. "
@@ -229,6 +230,13 @@ META = re.compile(r"(metin|makale|haberde|kaynakta|özette|yazıda)[^.!?]{0,80}(
 def tidy(s):
     sents = [x for x in re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", s.strip())) if x and not META.search(x)]
     return " ".join(sents), len(sents)
+
+def matches(orig, text):
+    """Çevrilen başlık özetle aynı haberi mi anlatıyor? Başlıktaki uzun kelimelerden biri özette geçmeli."""
+    low = lambda s: s.replace("İ", "i").replace("I", "ı").lower()
+    words = [w for w in re.findall(r"[\wçğıöşüâî'-]+", low(orig)) if len(w) >= 5]
+    tl = low(text)
+    return not words or any(w[:6] in tl for w in words)
 
 def summaries(pool, scores, details):
     fails = load(DATA / "detail-fail.json", {})
@@ -254,7 +262,10 @@ def summaries(pool, scores, details):
             r = got.get(j, {})
             text, n = tidy(str(r.get("summary", "")))
             title = str(r.get("title", "")).strip()
-            if n >= 3 and len(text) >= 180 and (pool[k]["lang"] != "en" or title):
+            orig = pool[k]["title"]
+            if pool[k]["lang"] == "en" and title and title.lower() == orig.lower():
+                title = ""  # başlık çevrilmemiş
+            if n >= 3 and len(text) >= 180 and (pool[k]["lang"] != "en" or title) and (not title or matches(title, text)):
                 details[k] = {"text": text, **({"title": title} if pool[k]["lang"] == "en" else {})}
                 done += 1
             else:
@@ -292,7 +303,7 @@ DIGEST_RULES = (
     "Gündem, Siyaset, Ekonomi, Dünya, Spor, Beşiktaş, Teknoloji ve yapay zekâ. Haberi olmayan başlığı atla. "
     "Her madde TEK cümle olsun ama asıl bilgiyi içersin: rakam, isim, karar, sonuç (örnek: 'Merkez Bankası politika faizini yüzde 37'de sabit tuttu.'). "
     "En önemli 8-10 maddenin altına 2-3 kısa ek madde (b) yaz: ayrıntı, rakam, tepki ya da sonraki adım. Diğerlerinde b boş dizi olsun. "
-    "Aynı olayı iki kez yazma. Tarafsız ol, yorum ekleme, verilen metinde olmayan bilgi ekleme. "
+    "Aynı olayı iki kez yazma. Tarafsız ol, yorum ekleme, verilen metinde olmayan bilgi ekleme; kişi, unvan ve parti adlarını sadece metindeki gibi yaz. "
     "Sadece JSON döndür: {{\"sections\":[{{\"title\":\"Gündem\",\"items\":[{{\"t\":\"...\",\"b\":[\"...\"]}}]}}]}}")
 
 def digest(pool, scores, details, mode):
