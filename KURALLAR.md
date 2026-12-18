@@ -35,6 +35,7 @@ Pan News, Burak'ın tek haber kaynağı. Açtığında günü ve dünyayı başk
 - En üstte Günün Özeti kartı olsun, üzerinde hem tarih hem saat yazsın. Altındaki "Günün öne çıkanları" kutusu kalksın; aynı işi iki kez yapan hiçbir parça olmasın.
 - Günün Özeti, Pan News'i neredeyse baştan sona okumuş gibi hissettirir: son 24 saatte (gece turunda o günün tamamında) yayınlanan her farklı haber bir maddedir; madde sayısı sınırlanmaz. Her madde kısa bir başlık (en fazla 8 kelime) ve sığ olmayan tek açıklama cümlesidir (kim, nerede, ne kadar). Başlıklar: Gündem, Siyaset, Türkiye ekonomisi, Dünya ekonomisi, Dünya, Yapay zekâ, Teknoloji, Spor, Beşiktaş, Kültür ve sanat, Kripto. Her başlık turuncu okla açılıp kapanır; bir başlık açılınca açık olan diğeri kendiliğinden kapanır (haber listelerinde de aynı).
 - Zamanlamayı "Saat" işi yapar; GitHub'ın kendi zamanlayıcısına güvenilmez.
+- Site açılırken telefonda kayıtlı son hâli hemen gösterir, yenisi gelince sessizce günceller; boş ekranda beklenmez.
 - Tüm kartlar ve alt başlıklar her zaman görünsün. Haberi olmayan alt başlıkta "Yeni haber yok" yazsın. Sayılar doğru olsun.
 - Sade, düzenli, tutarlı olsun. Gereksiz tekrar ve karmaşa olmasın.
 - Kart renkleri toprak tonlarındadır (Türkiye şarap kırmızısı, Dünya gece mavisi, Kültür hardal, Spor zeytin, Yapay zekâ mürdüm, Teknoloji arduvaz, Kripto taş grisi); hepsi aynı koyulukta, kısık ve doğal. Günün Özeti kartı logodaki turuncunun koyu tonundadır. Parlak, canlı renk kullanılmaz.

@@ -157,6 +157,7 @@ const count=t=>t.kids?t.kids.reduce((n,[id])=>n+items(id).length,0):items(t.id).
 const slTile=()=>`<button class="tile" data-s="superlig" style="--c:#8A2F2F"><span class="g">${SL&&SL.current?esc(SL.current)+'. hafta':'&nbsp;'}</span><h3>Süper Lig</h3><p>Puan durumu, haftanın maçları ve skorlar</p></button>`;
 const top=id=>items(id)[0];
 const first=t=>{if(!t.kids)return top(t.id);let b=null;t.kids.forEach(([id])=>{const x=top(id);if(x&&(!b||x.ts>b.ts))b=x});return b};
+const cached=async iso=>{try{if(window.PAN_DATA||!('caches' in window))return null;const r=await caches.match(new URL('data/'+iso+'.json',location.href).href);return r?await r.json():null}catch(e){return null}};
 const load=async iso=>{if(window.PAN_DATA)return window.PAN_DATA.days[iso];const r=await fetch('data/'+iso+'.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r.json()};
 const yIso=()=>{const n=new Date(Date.now()-864e5);return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
 // Son 24 saat her zaman en güncel görünüm; tarih düğmeleri sadece geçmiş günler içindir (bugün zaten son 24 saatin içinde)
@@ -223,13 +224,23 @@ const show=()=>{$('sec').hidden=true;$('home').hidden=false;document.querySelect
 const dgi=i=>typeof i==='string'?`<li>${esc(i)}</li>`:`<li><b>${esc(i.t)}</b>${i.d?`<span class="dd">${esc(i.d)}</span>`:''}${(i.b||[]).length?`<ul class="sub">${i.b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</li>`;
 const openDigest=()=>{const g=D.digest;$('sec').innerHTML=head('#9E3F17','Günün Özeti',dayName(g.date||cur,true)+' · '+(g.time||'')+(g.label?' · '+g.label:''),'')+`<div class="list dgl">${g.sections.map(x=>`<section class="item dsec" style="--c:#E2622B"><button class="dh" type="button" aria-expanded="false"><span>${esc(x.title)}</span><small>${(x.items||[]).length} madde</small><i class="ar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></i></button><ul class="db">${(x.items||[]).map(dgi).join('')}</ul></section>`).join('')}</div>`;view()};
 const route=()=>{const id=location.hash.slice(1);if(!id||!D)return show();if(id==='ozet'&&D.digest)return openDigest();const g=TREE.find(t=>t.id===id&&t.kids);if(g)return openGroup(g);if(LEAF[id])return openLeaf(LEAF[id]);show()};
-const pick=async iso=>{cur=iso;drawDays();$('note').hidden=true;try{D=await load(iso)}catch(e){if(iso==='son24'&&DAYS.length)return pick(DAYS[DAYS.length-1]);D={status:'error',sections:{}}}drawHome();route()};
+const pick=async iso=>{cur=iso;drawDays();$('note').hidden=true;
+  const fresh=load(iso);const c=await cached(iso);let shown=false;
+  if(c&&cur===iso){D=c;drawHome();route();shown=true}else if(!location.hash)$('home').innerHTML='<div class="empty">Haberler yükleniyor…</div>';
+  let f;try{f=await fresh}catch(e){if(shown)return;if(iso==='son24'&&DAYS.length)return pick(DAYS[DAYS.length-1]);f={status:'error',sections:{}}}
+  if(cur!==iso)return;
+  if(shown&&c.updated===f.updated)return;
+  D=f;if(!shown||!location.hash){drawHome();route()}};
 $('days').addEventListener('click',e=>{const b=e.target.closest('button');if(b){if(location.hash)history.replaceState(null,'',location.pathname);pick(b.dataset.d)}});
 document.addEventListener('click',e=>{const t=e.target.closest('.tile');if(t){location.hash=t.dataset.s;return}const b=e.target.closest('.back');if(b){location.hash=b.dataset.back?b.dataset.back:'';if(!b.dataset.back)history.replaceState(null,'',location.pathname),show()}});
 addEventListener('hashchange',route);
 (async()=>{
-  try{const idx=window.PAN_DATA?window.PAN_DATA.index:await (await fetch('days.json?t='+Date.now(),{cache:'no-store'})).json();DAYS=(idx.days||[]).slice(-3)}catch(e){DAYS=[]}
-  await Promise.all([loadSL(),loadMK()]);pick('son24');
+  const extra=Promise.all([loadSL(),loadMK()]);
+  const idxP=window.PAN_DATA?Promise.resolve(window.PAN_DATA.index):fetch('days.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json());
+  try{const ci=window.PAN_DATA?null:await caches.match(new URL('days.json',location.href).href);if(ci)DAYS=((await ci.json()).days||[]).slice(-3)}catch(e){}
+  const first=pick('son24');
+  try{DAYS=((await idxP).days||[]).slice(-3);drawDays()}catch(e){}
+  await extra;await first;if(!location.hash&&D)drawHome();
 })();
 if('serviceWorker' in navigator&&!window.PAN_DATA)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
