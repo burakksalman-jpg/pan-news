@@ -41,7 +41,7 @@ Pan News, Burak'ın tek haber kaynağı. Açtığında günü ve dünyayı başk
 - İstanbul hava durumuna dokununca AccuWeather'ın İstanbul sayfası açılsın.
 - PAN news logosuna dokununca Burak'ın Instagram hesabı (buraksalmann) açılsın.
 - Logo "PAN news" olarak yazılır: PAN büyük ve kalın, "news" küçük harfle ve PAN'ın yaklaşık yarısı boyutunda. N büyük harf yapılmaz.
-- Her haberin altında, kaynak düğmesinin yanında "Paylaş" düğmesi olur: Türkçe başlık, kısa özet ve Pan News linki gönderilir. Üstte, hava durumunun solunda Pan News'i bütün olarak paylaşan bir simge olur. Bölüm kartlarına paylaş konmaz.
+- Her haberin altında, kaynak düğmesinin yanında "Paylaş" düğmesi olur: Türkçe başlık, kısa özet ve Pan News linki gönderilir. Üstte, tarih düğmelerinin sağ ucunda Pan News'i bütün olarak paylaşan bir simge olur. Bölüm kartlarına paylaş konmaz.
 - Haber listelerinde her haber kapalı gelir: küçük fotoğraf, başlık ve özetin ilk 2 satırı; başlığın yanında Pan turuncusu, belirgin bir ok olur. Oka ya da başlığa dokununca haber açılır (büyük fotoğraf, özetin tamamı, kaynak ve Paylaş).
 
 ## Sınırlar
