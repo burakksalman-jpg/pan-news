@@ -33,6 +33,7 @@ Pan News, Burak'ın tek haber kaynağı. Açtığında günü ve dünyayı başk
 - Site son 24 saate göre açılsın, hangi saatte açılırsa açılsın dolu görünsün. Tarih düğmeleriyle eski günlere bakılabilsin.
 - Tarih düğmeleri: en başta "Son 24 saat" (en güncel), yanında sadece geçmiş günler ("Dün" ve önceki gün). Yarım kalmış "Bugün" düğmesi olmasın; bugün zaten son 24 saatin içindedir.
 - En üstte Günün Özeti kartı olsun, üzerinde hem tarih hem saat yazsın. Altındaki "Günün öne çıkanları" kutusu kalksın; aynı işi iki kez yapan hiçbir parça olmasın.
+- Günün Özeti çok maddeli ve hızlı okunur: sabah 40–60, gece 50–70 madde, en fazla 70. Her madde tek, kısa, basit cümle (en fazla 15 kelime; örnek: "Benzine 3 lira zam geldi."). Ayrıntı ve alt madde yok. Haberi olan her konu başlığından madde olur.
 - Tüm kartlar ve alt başlıklar her zaman görünsün. Haberi olmayan alt başlıkta "Yeni haber yok" yazsın. Sayılar doğru olsun.
 - Sade, düzenli, tutarlı olsun. Gereksiz tekrar ve karmaşa olmasın.
 - Kart renkleri toprak tonlarındadır (Türkiye şarap kırmızısı, Dünya gece mavisi, Kültür hardal, Spor zeytin, Yapay zekâ mürdüm, Teknoloji arduvaz, Kripto taş grisi); hepsi aynı koyulukta, kısık ve doğal. Günün Özeti kartı logodaki turuncunun koyu tonundadır. Parlak, canlı renk kullanılmaz.

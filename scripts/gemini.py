@@ -367,28 +367,28 @@ def summaries(pool, scores, details):
 
 # ---------- 3) Günün Özeti ----------
 DIGEST_RULES = (
-    "Aşağıdaki haberlerden 'Özet Geç' tarzında bir özet hazırla. Toplam {n} madde seç (en önemliler), 40'ı kesinlikle geçme; tek bir başlığa 12'den fazla madde koyma. Konu başlıkları sırayla: "
-    "Gündem, Siyaset, Ekonomi, Dünya, Spor, Beşiktaş, Teknoloji ve yapay zekâ, Kültür ve sanat. Haberi olmayan başlığı atla. "
-    "Her madde TEK cümle olsun ama asıl bilgiyi içersin: rakam, isim, karar, sonuç (örnek: 'Merkez Bankası politika faizini yüzde 37'de sabit tuttu.'). "
-    "En önemli 8-10 maddenin altına 2-3 kısa ek madde (b) yaz: ayrıntı, rakam, tepki ya da sonraki adım. Diğerlerinde b boş dizi olsun. "
+    "Aşağıdaki haberlerden 'Özet Geç' tarzında, hızlı okunan bir günün özeti hazırla. Toplam {n} madde yaz; 70'i kesinlikle geçme; tek bir başlığa 15'ten fazla madde koyma. "
+    "Konu başlıkları sırayla: Gündem, Siyaset, Ekonomi, Dünya, Spor, Beşiktaş, Teknoloji ve yapay zekâ, Kültür ve sanat. Haberi olan her başlıktan madde koy; haberi olmayan başlığı atla. "
+    "Her madde TEK, KISA ve basit bir cümle olsun (en fazla 15 kelime); ayrıntıya girme, sadece ne olduğunu söyle "
+    "(örnek: 'Benzine 3 lira zam geldi.' / 'Merkez Bankası faizi yüzde 37'de sabit tuttu.'). Alt madde yazma; b her zaman boş dizi olsun. "
     "Aynı olayı iki kez yazma. Tarafsız ol, yorum ekleme, verilen metinde olmayan bilgi ekleme; kişi, unvan ve parti adlarını sadece metindeki gibi yaz. "
-    "Sadece JSON döndür: {{\"sections\":[{{\"title\":\"Gündem\",\"items\":[{{\"t\":\"...\",\"b\":[\"...\"]}}]}}]}}")
+    "Sadece JSON döndür: {{\"sections\":[{{\"title\":\"Gündem\",\"items\":[{{\"t\":\"...\",\"b\":[]}}]}}]}}")
 
 def digest(pool, scores, details, mode):
     if mode == "aksam":
         day = TODAY if NOW.hour >= 4 else (NOW.date() - dt.timedelta(days=1)).isoformat()
         start = dt.datetime.fromisoformat(day + "T00:00:00+03:00").timestamp()
         end = start + 86400
-        label, tm, n = "Günün tamamı", "23:30", "30-40"
+        label, tm, n = "Günün tamamı", "23:30", "50-70"
     else:
         day = TODAY
         start = dt.datetime.fromisoformat((NOW.date() - dt.timedelta(days=1)).isoformat() + "T22:00:00+03:00").timestamp()
         end = NOW.timestamp() + 60
-        label, tm, n = "Gece neler oldu", "09:00", "30-40 (gece az haber varsa daha az)"
+        label, tm, n = "Gece neler oldu", "09:00", "40-60 (gece az haber varsa daha az)"
     group_of = {s: g for g, secs in DIGEST_GROUPS for s in secs}
     cand = [k for k, v in pool.items() if start <= v["ts"] < end and want(v, scores.get(k)) and detail_of(details.get(k)).get("text")]
     cand.sort(key=lambda k: (-scores[k]["p"], -pool[k]["ts"]))
-    cand = cand[:90]
+    cand = cand[:130]
     if len(cand) < 5:
         print("Özet için yeterli haber yok."); return False
     lines = []
@@ -396,7 +396,7 @@ def digest(pool, scores, details, mode):
         ks = [k for k in cand if group_of.get(sec_of(pool[k], scores.get(k))) == g]
         if ks:
             lines.append(f"## {g}")
-            lines += [f"- {detail_of(details[k]).get('title') or pool[k]['title']}: {detail_of(details[k])['text'][:600]}" for k in ks]
+            lines += [f"- {detail_of(details[k]).get('title') or pool[k]['title']}: {detail_of(details[k])['text'][:350]}" for k in ks]
     res = ask(DIGEST_RULES.format(n=n) + "\n\n" + "\n".join(lines), tokens=16000)
     if not isinstance(res, dict) or not res.get("sections"):
         print("Özet cevabı yarım geldi, daha kısa metinle yeniden deneniyor.")
@@ -414,7 +414,7 @@ def digest(pool, scores, details, mode):
                 its.append({"t": t, "b": [x for x in b if x]})
         if its:
             secs.append({"title": str(s.get("title", "")), "items": its})
-    while sum(len(s["items"]) for s in secs) > 40:  # en fazla 40 madde: en kalabalık başlığın sonundan kırp
+    while sum(len(s["items"]) for s in secs) > 70:  # en fazla 70 madde: en kalabalık başlığın sonundan kırp
         max(secs, key=lambda s: len(s["items"]))["items"].pop()
     out = {"date": day, "time": NOW.strftime("%H:%M"), "label": label, "at": NOW.isoformat(timespec="minutes"), "sections": secs}
     save(DATA / f"digest-{day}.json", out)
