@@ -30,6 +30,8 @@ FEEDS = [
     ("Kronos", "https://kronos34.news/feed/", "tr"),
     ("Independent Türkçe", "https://www.indyturk.com/rss.xml", "tr"),
     ("Cumhuriyet Kültür", "https://www.cumhuriyet.com.tr/rss/kultur-sanat.xml", "tr"),
+    ("Sanatatak", "https://www.sanatatak.com/feed", "tr"),
+    ("Arkitera", "https://www.arkitera.com/feed/", "tr"),
     # Türkçe yayın yapan uluslararası kurumlar (DW Almanya'dan yayın yapar)
     ("BBC Türkçe", "https://feeds.bbci.co.uk/turkce/rss.xml", "world"),
     ("DW Türkçe", "https://rss.dw.com/rdf/rss-tur-all", "world"),
@@ -41,6 +43,8 @@ FEEDS = [
     ("The Guardian", "https://www.theguardian.com/business/rss", "en:ekonomi"),
     # spor
     ("Sözcü Spor", "https://www.sozcu.com.tr/feeds-rss-category-spor", "sport"),
+    ("Cumhuriyet Spor", "https://www.cumhuriyet.com.tr/rss/spor.xml", "sport"),
+    ("Ajansspor", "https://ajansspor.com/rss", "sport"),
     ("BBC Sport", "https://feeds.bbci.co.uk/sport/football/rss.xml", "en:spor"),
     # teknoloji
     ("Webtekno", "https://www.webtekno.com/rss.xml", "tech"),
@@ -68,6 +72,9 @@ FEEDS = [
     ("The Guardian", "https://www.theguardian.com/world/middleeast/rss", "en:ortadogu"),
     ("The Guardian", "https://www.theguardian.com/world/asia/rss", "en:asya"),
     ("The Guardian", "https://www.theguardian.com/world/africa/rss", "en:afrika"),
+    ("Africanews", "https://www.africanews.com/feed/rss", "en:afrika"),
+    ("AllAfrica", "https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf", "en:afrika"),
+    ("NPR", "https://feeds.npr.org/1126/rss.xml", "en:afrika"),
     ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml", "en:ortadogu"),
     ("NPR", "https://feeds.npr.org/1004/rss.xml", "en:kuzey-amerika"),
     ("Politico Europe", "https://www.politico.eu/feed/", "en:avrupa"),
@@ -83,6 +90,7 @@ FEEDS = [
     # kripto (az)
     ("Cointelegraph", "https://cointelegraph.com/rss", "en:kripto"),
     ("Decrypt", "https://decrypt.co/feed", "en:kripto"),
+    ("Bitcoin Magazine", "https://bitcoinmagazine.com/.rss/full/", "en:kripto"),
 ]
 
 # Hükümet yanlısı kaynaklar: hiçbir yoldan (ör. Google Haberler) gelmesin
