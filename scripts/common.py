@@ -6,7 +6,7 @@ DATA = ROOT / "data"
 TZ = dt.timezone(dt.timedelta(hours=3))  # Türkiye
 
 # Bir haberin bölümde gösterilmesi için gereken en düşük önem puanı (1-10)
-MIN_SCORE = {"besiktas": 6, "kripto": 8, "tr-kultur": 6}
+MIN_SCORE = {"besiktas": 6, "kripto": 8, "tr-kultur": 6, "yz": 6}  # yapay zekâ: okurun en sevdiği konu
 INTEREST = {"tr-gundem", "tr-kultur"}  # bu bölümlere ilginç ("tatlı") haberler de girer
 INTEREST_MIN, INTEREST_CAP = 8, 5     # ilginçlik puanı en az 8, günde en fazla 5 tane
 DEFAULT_MIN = 7
