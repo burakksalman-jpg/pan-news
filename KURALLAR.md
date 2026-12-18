@@ -25,6 +25,8 @@ Pan News, Burak'ın tek haber kaynağı. Açtığında günü ve dünyayı başk
 - Gündem ve Kültür'de önemli haberlerin yanında ilginç, merak uyandıran, iyi ya da kötü "tatlı" haberler de yer alsın (örnek: "Türkiye'de en çok sipariş edilen yemek lahmacun oldu"). Bunlar her bölümde günde en fazla 5 tane olsun ve "İlginç" etiketiyle görünsün.
 - Kültürde ölçü daha geniştir: önemli sergi, festival, konser ve ödül haberleri girer. Rock, metal, klasik ve elektronik müzik ile Zorlu PSM, İKSV festivalleri, İstanbul Bienali, Contemporary Istanbul gibi büyük sanat etkinlikleri öne çıkar. Küçük, yerel, sıradan etkinlik duyuruları girmez.
 - Tarif, magazin ve maç yayın saati hiçbir bölüme girmez.
+- Reklam ve tanıtım yazıları (sponsorlu içerik) hiçbir bölüme girmez.
+- Yabancı haberlerin başlığı ve özeti tamamen Türkçe olur; çevrilmemiş başlık gösterilmez. Marka, mekân ve kişi adları çevrilmez.
 
 ## Tasarım
 

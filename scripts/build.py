@@ -157,7 +157,7 @@ def is_light(title, link=""):
     t = " " + low(title) + " " + link.lower()
     return bool(DROP.search(t) or LIGHT.search(t) or DROP_URL.search(link) or "/tv-rehberi/" in link or "/yemek" in link)
 
-DROP_URL = re.compile(r"/(magazin|yasam/unlu|astroloji|burc|galeri/magazin)", re.I)
+DROP_URL = re.compile(r"/(magazin|yasam/unlu|astroloji|burc|galeri/magazin|adv|sponsored|advertorial|partner-content)/", re.I)
 
 def clean(text, limit=260):
     t = re.sub(r"<[^>]+>", " ", html.unescape(text or ""))

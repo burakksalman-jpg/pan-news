@@ -245,11 +245,30 @@ SUM_RULES = ("Aşağıda haber makaleleri var. Her biri için, okuyan kişi kayn
              "Ne oldu, kim, ne zaman, nerede, önemli rakamlar ve kararlar, kimin ne söylediği, sonrasında ne olacak (metin söylüyorsa). "
              "Kişi adlarını, unvanları, parti ve kurum adlarını SADECE metinde yazdığı gibi kullan, bildiğinden ekleme. Kendi cümlelerinle yaz, metinden cümle kopyalama, tarafsız ol, yorum ve tahmin ekleme, metinde olmayan bilgi ekleme; haber bir iddiaysa bunu belirt. "
              "Yalnızca haberi anlat: 'metinde bilgi yok', 'makalede belirtilmedi' gibi kendi notlarını ASLA yazma. "
-             "Yabancı dildeki haberler için kısa, doğal bir Türkçe başlık da yaz (en fazla 14 kelime; marka, kişi ve yer adlarını çevirme); Türkçe haberlerde title boş kalsın. "
+             "Yabancı dildeki (İngilizce, Endonezce vb.) haberler için kısa, doğal bir Türkçe başlık da yaz (en fazla 14 kelime). Başlık ve özet TAMAMEN Türkçe olmalı; orijinal dilden kelime bırakma, başlığı kısaltıp aynen kopyalama. Marka, restoran, şirket, kişi ve yer adlarını çevirme, anlamını değiştirme (örnek: 'nüde Bali' bir restoranın adıdır, 'çıplak' diye çevrilmez). Türkçe haberlerde title boş kalsın. "
+             "Metin bir reklam ya da tanıtım yazısıysa (sponsorlu içerik, bir işletmenin övgüsü) summary boş kalsın. "
              "Metin bir haberi anlatmıyorsa (reklam, liste, boş sayfa) ya da 3 cümlelik özet çıkaracak kadar bilgi yoksa summary boş kalsın. "
              "Sadece JSON dizi döndür: [{\"n\":0,\"title\":\"\",\"summary\":\"...\"}]")
 
 META = re.compile(r"(metin|makale|haberde|kaynakta|özette|yazıda)[^.!?]{0,80}(yer alma|belirtil|açıklanma|bilgi (verilme|bulunma|yok)|değinilme|aktarılma)", re.I)
+
+FOREIGN = re.compile(r"(?<![a-zçğıöşü'’])(yang|dan|hingga|usut|untuk|dengan|dari|akan|oleh|kejahatan|keuangan|korupsi|kereta|proyek|pekerja|polisi|warga|the|and|of|with|for|from|says|after)(?![a-zçğıöşü])")
+
+INDO = re.compile(r"(?<![a-zçğıöşü'’])(yang|dan|hingga|usut|untuk|dengan|dari|akan|oleh|kejahatan|keuangan|korupsi|kereta|proyek|pekerja|warga|tersebut|adalah)(?![a-zçğıöşü])")
+
+def foreign(title, orig):
+    """Başlık çevrilmemiş mi? Yabancı kelime taşıyor ya da orijinal başlığın kelimelerini büyük ölçüde tekrar ediyorsa evet."""
+    t = title.lower()
+    turkce = bool(re.search(r"[çğıöşüİ]", title) or re.search(r"(?<![a-zçğıöşü])(yeni|ile|için|bir|ve|oldu|etti|açıkladı|yayınladı|duyurdu|olarak|sonra|kadar|gibi)(?![a-zçğıöşü])", t))
+    if turkce:
+        return False
+    if len(FOREIGN.findall(t)) >= 1:
+        return True
+    if len(FOREIGN.findall(t)) >= 2:
+        return True
+    tw = [w for w in re.findall(r"[a-zçğıöşüâî]{4,}", t)]
+    ow = set(re.findall(r"[a-zçğıöşüâî]{4,}", orig.lower()))
+    return bool(tw) and sum(w in ow for w in tw) / len(tw) >= 0.5
 
 def tidy(s):
     sents = [x for x in re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", s.strip())) if x and not META.search(x)]
@@ -305,8 +324,10 @@ def summaries(pool, scores, details):
             text, n = tidy(str(r.get("summary", "")))
             title = str(r.get("title", "")).strip()
             orig = pool[k]["title"]
-            if pool[k]["lang"] == "en" and title and title.lower()[:25] == orig.lower()[:25]:
+            if pool[k]["lang"] == "en" and title and (title.lower()[:25] == orig.lower()[:25] or foreign(title, orig)):
                 title = ""  # başlık çevrilmemiş
+            if len(INDO.findall(text.lower())) >= 3:
+                text = ""  # özet de çevrilmemiş
             if n >= 3 and len(text) >= 180 and (pool[k]["lang"] != "en" or title) and (not title or matches(title, text)):
                 details[k] = {"text": text, **({"title": title} if pool[k]["lang"] == "en" else {})}
                 done += 1
@@ -319,6 +340,8 @@ def summaries(pool, scores, details):
     for k in todo:
         v = pool[k]
         u, text = real_url(v), ""
+        if u and re.search(r"/(adv|sponsored|advertorial|partner-content)/", u, re.I):
+            fails[k] = 9; continue  # reklam / tanıtım yazısı
         if u and BLOCKED.search(u):
             fails[k] = 9; continue  # Google Haberler üzerinden hükümet yanlısı kaynak geldiyse kullanılmaz
         if u:

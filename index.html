@@ -229,7 +229,8 @@ if('serviceWorker' in navigator&&!window.PAN_DATA)navigator.serviceWorker.regist
 
 const SITE='https://burakksalman-jpg.github.io/pan-news/';
 const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)};
-const share=async(title,text)=>{const full=text+'\n\n'+SITE;try{if(navigator.share){await navigator.share({title,text,url:SITE});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(full);toast('Kopyalandı, istediğin yere yapıştır')}catch(e){prompt('Kopyala:',full)}};
+const copy=t=>{try{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}};
+const share=async(title,text)=>{const full=text+'\n'+SITE;if(navigator.share){try{await navigator.share({title,text:full});return}catch(e){if(e&&e.name==='AbortError')return}}if(copy(full)){toast('Kopyalandı, istediğin yere yapıştır');return}location.href='https://wa.me/?text='+encodeURIComponent(full)};
 const brief=a=>{const t=(a.detail||a.summary||'').replace(/\s+/g,' ').trim();const ss=t.match(/[^.!?]+[.!?]+/g)||[t];let o='';for(const x of ss){if((o+x).length>320&&o)break;o+=x}return o.trim()};
 document.addEventListener('click',e=>{const b=e.target.closest('.shb');if(b){const a=SH[+b.dataset.sh];if(a)share(a.title,a.title+'\n\n'+brief(a)+'\n\nPAN news\'te oku:');return}if(e.target.closest('#shr'))share('PAN news','PAN news · günlük haber bülteni');});
 
