@@ -40,6 +40,7 @@ Pan News, Burak'ın tek haber kaynağı. Açtığında günü ve dünyayı başk
 - Beşiktaş'ın son maçı ve sıradaki maçı Spor kartında ve Beşiktaş başlığında görünsün.
 - Endonezya ve Bali başlığında Bali'nin hava durumu ve yerel saati görünsün.
 - Dünya haberlerinin içinde "Dünya ekonomisi" en üstte, kıtalardan önce durur.
+- Yapay zekâ şirketleri, ürünleri ve yöneticileriyle ilgili haberler (Anthropic, OpenAI, Google Gemini vb.) Teknoloji'ye değil Yapay zekâ bölümüne girer.
 - Turuncu başlık bandının altında küçük piyasa şeridi olsun: dolar, euro, gram altın, çeyrek altın, bitcoin. Her biri ayrı yuvarlak kapsül içinde, bej yazı, renk yok (sadece ▲▼). Kendi kendine yavaşça akar, elle kaydırılabilir. Saat başı güncellenir, sadece Son 24 saat görünümünde.
 - İstanbul hava durumuna dokununca AccuWeather'ın İstanbul sayfası açılsın.
 - PAN news logosuna dokununca Burak'ın Instagram hesabı (buraksalmann) açılsın.

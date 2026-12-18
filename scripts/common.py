@@ -14,10 +14,15 @@ DEFAULT_MIN = 7
 SECTIONS = ["tr-gundem", "tr-siyaset", "tr-ekonomi", "tr-kultur", "kuzey-amerika", "guney-amerika", "avrupa", "ortadogu", "asya",
             "afrika", "endonezya", "ekonomi", "besiktas", "spor", "teknoloji", "yz", "kripto"]
 
+AI_RE = re.compile(r"(yapay zek|artificial intelligence|(?<![a-z])ai(?![a-z])|openai|chatgpt|claude|anthropic|amodei|altman|gemini|deepmind|llm|copilot|grok|mistral|deepseek)")
+
 def sec_of(v, s):
     """Haberin bölümü: Gemini içeriğe bakıp seçtiyse o, yoksa kaynağa göre olan."""
     x = (s or {}).get("s")
-    return x if x in SECTIONS else v["sec"]
+    x = x if x in SECTIONS else v["sec"]
+    if x == "teknoloji" and AI_RE.search(" " + v.get("title", "").lower() + " "):
+        return "yz"  # yapay zekâ şirketleri ve ürünleri her zaman Yapay zekâ bölümüne
+    return x
 
 BALI = re.compile(r"(?<![0-9a-zçğıöşüâî])(bali|denpasar|ubud|kuta|canggu|seminyak|sanur|nusa dua|nusa penida|uluwatu|jimbaran|legian|gianyar|"
                   r"tabanan|buleleng|karangasem|klungkung|ngurah rai)(?![0-9a-zçğıöşüâî])")
