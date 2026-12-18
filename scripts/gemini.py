@@ -262,6 +262,8 @@ def matches(orig, text):
     tl = low(text)
     return not words or any(w[:6] in tl for w in words)
 
+SHORT = {"CNBC-e"}
+
 def summaries(pool, scores, details):
     fails = load(DATA / "detail-fail.json", {})
     todo = [k for k, v in pool.items() if want(v, scores.get(k)) and not detail_of(details.get(k)).get("text") and fails.get(k, 0) < 2]
@@ -273,6 +275,14 @@ def summaries(pool, scores, details):
         ks.sort(key=lambda k: -scores[k].get("i", 0))
         drop.update(ks[INTEREST_CAP:])
     todo = [k for k in todo if k not in drop]
+    # Sayfası robota kapalı kaynaklar (CNBC-e): özet yerine kaynağın kendi kısa açıklaması kullanılır, Gemini'ye gitmez
+    for k in [k for k in todo if pool[k].get("source") in SHORT]:
+        s = pool[k].get("summary", "").strip()
+        if len(s) >= 120:
+            details[k] = {"text": s}
+        else:
+            fails[k] = 9
+    todo = [k for k in todo if pool[k].get("source") not in SHORT]
     todo.sort(key=lambda k: (pool[k]["day"] == TODAY, scores[k].get("p", 0), pool[k]["ts"]), reverse=True)
     todo = todo[:MAX_SUM]
     done = 0
@@ -327,6 +337,7 @@ def summaries(pool, scores, details):
         if len(batch) == SUM_BATCH:
             flush(batch); batch = []
     flush(batch)
+    save(DATA / "detail-cache.json", details)
     save(DATA / "pool.json", pool)
     save(DATA / "detail-fail.json", fails)
     return done

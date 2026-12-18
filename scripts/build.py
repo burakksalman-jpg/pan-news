@@ -46,6 +46,8 @@ FEEDS = [
     ("Euronews Türkçe", "https://tr.euronews.com/rss", "world"),
     # ekonomi
     ("Bloomberg HT", "https://www.bloomberght.com/rss", "eco"),
+    # CNBC-e: sayfaları robota kapalı; haber, kaynağın listede verdiği kısa açıklamayla gösterilir
+    ("CNBC-e", "https://www.cnbce.com/rss", "eco"),
     ("BBC News", "https://feeds.bbci.co.uk/news/business/rss.xml", "en:ekonomi"),
     ("CNBC", "https://www.cnbc.com/id/100727362/device/rss/rss.html", "en:ekonomi"),
     ("The Guardian", "https://www.theguardian.com/business/rss", "en:ekonomi"),

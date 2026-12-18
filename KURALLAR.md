@@ -12,6 +12,7 @@ Pan News, Burak'ın tek haber kaynağı. Açtığında günü ve dünyayı başk
 - Kaynakları sen araştırıp seç. Türkçe bağımsız ve muhalif kaynaklar (yurt dışında, örneğin Almanya'da yayın yapan bağımsız Türkçe medya dahil), uluslararası güvenilir kaynaklar ve şirketlerin kendi duyuruları (yapay zekâ için OpenAI, Anthropic, Google gibi) olsun.
 - Hükümet yanlısı Türk kaynakları kesinlikle olmasın. Bu liste aynen kalsın.
 - Sayfası açılmayan kaynak eklenmesin. Açılmayan mevcut kaynakların yerine yenisi bulunsun.
+- İstisna: CNBC-e (cnbce.com). Sayfaları robota kapalı ama Burak istediği için eklendi; haberleri 3–5 cümlelik özet yerine kaynağın kendi 2 cümlelik açıklamasıyla gösterilir.
 - İngilizce haberler Türkçeye çevrilsin.
 
 ## İçerik
