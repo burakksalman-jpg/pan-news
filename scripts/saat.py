@@ -36,6 +36,16 @@ def due_slot(now):
                 best = (t, mode)
     return best
 
+def match_on(now):
+    """Şu an oynanan (ya da yeni biten) bir Süper Lig maçı var mı?"""
+    try:
+        sl = json.load(open("data/superlig.json"))
+    except Exception:
+        return False
+    t = now.timestamp()
+    return any(m.get("ts") and not m.get("tbd") and m["ts"] - 300 <= t <= m["ts"] + 2.5 * 3600
+               for ms in sl.get("rounds", {}).values() for m in ms)
+
 start = dt.datetime.now(TZ)
 wait = {"u": start, "g": start}
 while dt.datetime.now(TZ) - start < RUN_FOR:
@@ -48,6 +58,9 @@ while dt.datetime.now(TZ) - start < RUN_FOR:
         lg = last_run("gemini.yml")
         if (lg is None or lg < slot - dt.timedelta(minutes=15)) and now - slot < dt.timedelta(hours=4) and now >= wait["g"]:
             dispatch("gemini.yml", {"mode": mode}); wait["g"] = now + dt.timedelta(minutes=20)
+        # Maç oynanıyorsa skorları 3 dakikada bir güncelle
+        if match_on(now) and now >= wait.get("c", start):
+            dispatch("canli.yml"); wait["c"] = now + dt.timedelta(minutes=3)
     except Exception as e:
         print("hata:", e, flush=True)
     time.sleep(60)

@@ -1,0 +1,36 @@
+name: Canlı skor
+
+# Maç oynanırken Saat işi bunu birkaç dakikada bir çalıştırır: Süper Lig skorlarını günceller.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: canli
+  cancel-in-progress: false
+
+jobs:
+  canli:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/canli.py
+      - name: Kaydet
+        run: |
+          git config user.name "pan-news-bot"
+          git config user.email "pan-news-bot@users.noreply.github.com"
+          for t in 1 2 3 4; do
+            git add data/superlig.json
+            git diff --cached --quiet && break
+            git commit -q -m "Canlı skor: $(date -u +%H:%MZ)"
+            if git pull -q --rebase && git push -q; then break; fi
+            git rebase --abort 2>/dev/null || true
+            git fetch -q origin main && git reset -q --hard origin/main
+            python scripts/canli.py
+          done

@@ -41,6 +41,7 @@ Pan News, Burak'ın tek haber kaynağı. Açtığında günü ve dünyayı başk
 - Kart renkleri toprak tonlarındadır (Türkiye şarap kırmızısı, Dünya gece mavisi, Kültür hardal, Spor zeytin, Yapay zekâ mürdüm, Teknoloji arduvaz, Kripto taş grisi); hepsi aynı koyulukta, kısık ve doğal. Günün Özeti kartı logodaki turuncunun koyu tonundadır. Parlak, canlı renk kullanılmaz.
 - Spor haberlerinin içinde Süper Lig başlığı olsun: puan durumu, haftanın maçları (ör. "17. hafta"), oynanan maçların skorları ve haftalar arasında geçilebilen tüm fikstür. Bu bilgiler hazır veriden gelir, yapay zekâya yazdırılmaz.
 - Süper Lig haftası cuma başlar. Programı açıklanmamış haftalarda saat yazılmaz; "Program henüz açıklanmadı · Hafta (cuma tarihi) Cuma başlıyor" yazılır. Bir maça dokununca Google'ın o maç kartı (skor, goller, istatistik) açılır.
+- Maç oynanırken Süper Lig skorları 3 dakikada bir ESPN'in ücretsiz skor tablosundan güncellenir (canlı dakika da yazılır); TheSportsDB geride kalabildiği için skorlarda ESPN esas alınır.
 - Beşiktaş'ın son maçı ve sıradaki maçı Spor kartında ve Beşiktaş başlığında görünsün.
 - Endonezya ve Bali başlığında Bali'nin hava durumu ve yerel saati görünsün.
 - Dünya haberlerinin içinde "Dünya ekonomisi" en üstte, kıtalardan önce durur.

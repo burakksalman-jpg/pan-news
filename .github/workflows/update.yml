@@ -31,6 +31,9 @@ jobs:
       - name: Süper Lig (fikstür, skor, puan durumu)
         run: python scripts/superlig.py
         continue-on-error: true
+      - name: Canlı skor (ESPN)
+        run: python scripts/canli.py
+        continue-on-error: true
       - run: python scripts/build.py
       - name: Kaydet
         run: |
@@ -46,5 +49,6 @@ jobs:
             git fetch -q origin main && git reset -q --hard origin/main
             python scripts/markets.py || true
             python scripts/superlig.py || true
+            python scripts/canli.py || true
             python scripts/build.py
           done
