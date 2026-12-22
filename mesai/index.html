@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Dua Mesaisi</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0b1833"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Dua Mesaisi"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png">
+<style>html,body{height:100%;margin:0;background:#0b1833;color:#fff;font:18px/1.4 system-ui,sans-serif}main{min-height:100%;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center}img{width:132px;border-radius:30px}form{display:grid;gap:12px;width:min(300px,80vw)}form[hidden]{display:none}input,button{font:inherit;min-height:50px;border-radius:14px;border:0;padding:0 16px}input{text-align:center}button{background:#ffd36b;color:#1c1503;font-weight:700}</style>
+</head><body><main><img src="icon-192.png" alt=""><div id="m">Açılıyor</div><form id="f" hidden><input id="k" aria-label="Anahtar" placeholder="Anahtar" autocapitalize="off" autocomplete="off" spellcheck="false"><button>Aç</button></form></main>
+<script>{
+const $=i=>document.getElementById(i),oku=()=>{try{return localStorage.getItem('dm_k')}catch{return null}},yaz=k=>{try{localStorage.setItem('dm_k',k)}catch{}};
+// iPhone'da ana ekrana o anki adres eklensin diye bildirim dosyası kaldırılır; anahtar adresin içinde kalır
+if('standalone' in navigator)document.querySelector('link[rel=manifest]').remove();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const sor=t=>{$('m').textContent=t;$('f').hidden=false;$('k').focus()};
+async function ac(k){$('f').hidden=true;$('m').textContent='Açılıyor';let v;
+ try{const r=await fetch('veri.bin');if(!r.ok)throw 0;v=await r.arrayBuffer()}catch{$('m').textContent='İnternet bağlantısı yok. Bağlanınca yeniden aç.';return}
+ let p;try{const h=await crypto.subtle.importKey('raw',new TextEncoder().encode(k),'PBKDF2',false,['deriveKey']),a=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:v.slice(0,16),iterations:300000},h,{name:'AES-GCM',length:256},false,['decrypt']);p=await crypto.subtle.decrypt({name:'AES-GCM',iv:v.slice(16,28)},a,v.slice(28))}catch{sor('Anahtar uymadı.');return}
+ yaz(k);const n=new DataView(p).getUint32(0,true),D=JSON.parse(new TextDecoder().decode(p.slice(4,4+n))),al=f=>p.slice(4+n+D[f][0],4+n+D[f][0]+D[f][1]),tur={js:'text/javascript',jpg:'image/jpeg',webp:'image/webp'};
+ let h=new TextDecoder().decode(al('index.html'));const U={};for(const f in D)if(f!=='index.html')U[f]=URL.createObjectURL(new Blob([al(f)],{type:tur[f.split('.').pop()]}));
+ h=h.replace('src="ses.js"',()=>`src="${U['ses.js']}"`).replace('const img=s=>{const i=new Image();i.src=s;',()=>`const YOL=${JSON.stringify(U)},img=s=>{const i=new Image();i.src=YOL[s];`);
+ if(!('standalone' in navigator))h=h.replace('</head>','<link rel="manifest" href="manifest.webmanifest"></head>');
+ document.open();document.write(h);document.close()}
+$('f').onsubmit=e=>{e.preventDefault();const k=$('k').value.trim().toLowerCase();if(k)ac(k)};
+const k=decodeURIComponent(location.hash.slice(1))||oku();k?ac(k):sor('Anahtarı yaz.');
+}</script></body></html>
